@@ -1067,7 +1067,7 @@ input[type="range"] {
 }
 
 .file-list-header {
-  padding-bottom: 6px;
+  padding: 2px 18px 6px;
 }
 
 /* Single view toggle + attached sort dropdown, flat (no grey background) */
@@ -1502,4 +1502,25 @@ input[type="range"] {
 
 .action-bar .btn {
   position: relative;
+}
+
+
+/* File list row divider should stay straight, not follow row rounded corners */
+.file-list .boxed-list > .file-row {
+  position: relative;
+}
+
+.file-list .boxed-list > .file-row + .file-row {
+  border-top: none;
+}
+
+.file-list .boxed-list > .file-row + .file-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  background: var(--card-shade-color);
+  pointer-events: none;
 }
