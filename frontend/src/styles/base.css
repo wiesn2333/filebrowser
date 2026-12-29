@@ -1,0 +1,134 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-base);
+  font-weight: 400;
+  line-height: 1.4;
+  background: var(--window-bg-color);
+  color: var(--window-fg-color);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--accent-color);
+}
+
+::selection {
+  background: var(--view-selected-color);
+}
+
+/* Focus rings (Libadwaita $focus_transition / focus_border_color) */
+:focus-visible {
+  outline: 2px solid var(--focus-bg-color);
+  outline-offset: 2px;
+}
+
+/* Standard text styles: sizes/weights copied from Libadwaita _labels.scss */
+.title-1 {
+  font-weight: 800;
+  font-size: 181%;
+  line-height: 1.2;
+}
+
+.title-2 {
+  font-weight: 800;
+  font-size: 136%;
+  line-height: 1.25;
+}
+
+.title-3 {
+  font-weight: 700;
+  font-size: 136%;
+  line-height: 1.25;
+}
+
+.title-4 {
+  font-weight: 700;
+  font-size: 118%;
+  line-height: 1.3;
+}
+
+.heading {
+  font-weight: 700;
+  font-size: inherit;
+}
+
+.body {
+  font-weight: 400;
+  line-height: 140%;
+}
+
+.caption {
+  font-weight: 400;
+  font-size: 82%;
+  line-height: 140%;
+}
+
+.caption-heading {
+  font-weight: 700;
+  font-size: 82%;
+}
+
+.dim,
+.dimmed {
+  opacity: var(--dim-opacity);
+}
+
+.accent {
+  color: var(--accent-color);
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+.monospace {
+  font-family: var(--font-mono);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

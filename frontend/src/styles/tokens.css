@@ -1,0 +1,305 @@
+/*
+ * Design tokens extracted from Libadwaita's stylesheet and Adwaita fonts.
+ * Sources (see docs/15-libadwaita-source-analysis.md):
+ *   - libadwaita/src/stylesheet/_colors.scss
+ *   - libadwaita/src/stylesheet/_palette.scss
+ *   - libadwaita/src/stylesheet/_common.scss
+ *   - libadwaita/src/stylesheet/widgets/*
+ *   - adwaita-fonts/sans/*.ttf
+ * Do not hard-code colors/sizes in components; add or use tokens here.
+ */
+
+@font-face {
+  font-family: "Adwaita Sans";
+  src: url("../fonts/AdwaitaSans-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Adwaita Sans";
+  src: url("../fonts/AdwaitaSans-Italic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --font-ui: "Adwaita Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans", "Noto Sans CJK SC", sans-serif;
+  --font-mono: "Adwaita Mono", "JetBrains Mono", "DejaVu Sans Mono", ui-monospace,
+    SFMono-Regular, Menlo, monospace;
+  --font-size-base: 0.9167rem; /* 11pt at 96dpi = 14.67px (GNOME default) */
+
+  /* Adwaita palette (--blue-1 … --dark-5) */
+  --blue-1: #99c1f1;
+  --blue-2: #62a0ea;
+  --blue-3: #3584e4;
+  --blue-4: #1c71d8;
+  --blue-5: #1a5fb4;
+  --green-1: #8ff0a4;
+  --green-2: #57e389;
+  --green-3: #33d17a;
+  --green-4: #2ec27e;
+  --green-5: #26a269;
+  --yellow-1: #f9f06b;
+  --yellow-2: #f8e45c;
+  --yellow-3: #f6d32d;
+  --yellow-4: #f5c211;
+  --yellow-5: #e5a50a;
+  --orange-1: #ffbe6f;
+  --orange-2: #ffa348;
+  --orange-3: #ff7800;
+  --orange-4: #e66100;
+  --orange-5: #c64600;
+  --red-1: #f66151;
+  --red-2: #ed333b;
+  --red-3: #e01b24;
+  --red-4: #c01c28;
+  --red-5: #a51d2d;
+  --purple-1: #dc8add;
+  --purple-2: #c061cb;
+  --purple-3: #9141ac;
+  --purple-4: #813d9c;
+  --purple-5: #613583;
+  --brown-1: #cdab8f;
+  --brown-2: #b5835a;
+  --brown-3: #986a44;
+  --brown-4: #865e3c;
+  --brown-5: #63452c;
+  --light-1: #ffffff;
+  --light-2: #f6f5f4;
+  --light-3: #deddda;
+  --light-4: #c0bfbc;
+  --light-5: #9a9996;
+  --dark-1: #77767b;
+  --dark-2: #5e5c64;
+  --dark-3: #3d3846;
+  --dark-4: #241f31;
+  --dark-5: #000000;
+
+  /* Accent colors (Libadwaita 1.6+) */
+  --accent-blue: #3584e4;
+  --accent-teal: #2190a4;
+  --accent-green: #3a944a;
+  --accent-yellow: #c88800;
+  --accent-orange: #ed5b00;
+  --accent-red: #e62d42;
+  --accent-pink: #d56199;
+  --accent-purple: #9141ac;
+  --accent-slate: #6f8396;
+
+  /* Standalone colors derived in Oklab (Libadwaita _colors.scss) */
+  --standalone-color-oklab: min(l, 0.5) a b;
+  --accent-bg-color: var(--accent-blue);
+  --accent-fg-color: #ffffff;
+  --accent-color: oklab(from var(--accent-bg-color) var(--standalone-color-oklab));
+
+  --destructive-bg-color: var(--red-3);
+  --destructive-fg-color: #ffffff;
+  --destructive-color: oklab(from var(--destructive-bg-color) var(--standalone-color-oklab));
+  --success-bg-color: var(--green-4);
+  --success-fg-color: #ffffff;
+  --success-color: oklab(from var(--success-bg-color) var(--standalone-color-oklab));
+  --warning-bg-color: var(--yellow-5);
+  --warning-fg-color: rgb(0 0 0 / 80%);
+  --warning-color: oklab(from var(--warning-bg-color) var(--standalone-color-oklab));
+  --error-bg-color: var(--red-3);
+  --error-fg-color: #ffffff;
+  --error-color: oklab(from var(--error-bg-color) var(--standalone-color-oklab));
+
+  /* Window / views / header bar */
+  --window-bg-color: #fafafb;
+  --window-fg-color: rgb(0 0 6 / 80%);
+  --view-bg-color: #ffffff;
+  --view-fg-color: rgb(0 0 6 / 80%);
+  --headerbar-bg-color: #ffffff;
+  --headerbar-fg-color: rgb(0 0 6 / 80%);
+  --headerbar-border-color: rgb(0 0 6 / 80%);
+  --headerbar-backdrop-color: #fafafb;
+  --headerbar-shade-color: rgb(0 0 6 / 12%);
+  --headerbar-darker-shade-color: rgb(0 0 6 / 12%);
+
+  /* Sidebars */
+  --sidebar-bg-color: #ebebed;
+  --sidebar-fg-color: rgb(0 0 6 / 80%);
+  --sidebar-backdrop-color: #f2f2f4;
+  --sidebar-shade-color: rgb(0 0 6 / 7%);
+  --sidebar-border-color: rgb(0 0 6 / 7%);
+
+  /* Cards, boxed lists, dialogs, popovers */
+  --card-bg-color: #ffffff;
+  --card-fg-color: rgb(0 0 6 / 80%);
+  --card-shade-color: rgb(0 0 6 / 7%);
+  --dialog-bg-color: #fafafb;
+  --dialog-fg-color: rgb(0 0 6 / 80%);
+  --popover-bg-color: #ffffff;
+  --popover-fg-color: rgb(0 0 6 / 80%);
+  --popover-shade-color: rgb(0 0 6 / 7%);
+  --shade-color: rgb(0 0 6 / 7%);
+  --backdrop-color: rgb(0 0 6 / 14%);
+
+  /* Constant colors (same in light and dark) */
+  --toast-bg-color: #505053;
+  --toast-fg-color: #ffffff;
+  --tooltip-bg-color: rgb(0 0 6 / 80%);
+  --tooltip-fg-color: #ffffff;
+  --tooltip-border-color: rgb(255 255 255 / 10%);
+  --banner-color: #7d7d83;
+  --osd-bg-color: rgb(0 0 0 / 70%);
+  --osd-fg-color: rgb(255 255 255 / 90%);
+  --window-outline-color: rgb(255 255 255 / 7%);
+  --drop-target-color: var(--accent-bg-color);
+
+  /* Opacity & derived state colors */
+  --border-opacity: 15%;
+  --dim-opacity: 55%;
+  --disabled-opacity: 50%;
+  --border-color: color-mix(in srgb, currentColor var(--border-opacity), transparent);
+  --focus-bg-color: color-mix(in srgb, var(--accent-color) 50%, transparent);
+  --hover-color: color-mix(in srgb, currentColor 7%, transparent);
+  --active-color: color-mix(in srgb, currentColor 16%, transparent);
+  --selected-color: color-mix(in srgb, currentColor 10%, transparent);
+  --selected-hover-color: color-mix(in srgb, currentColor 13%, transparent);
+  --selected-active-color: color-mix(in srgb, currentColor 19%, transparent);
+  --view-hover-color: color-mix(in srgb, currentColor 4%, transparent);
+  --view-active-color: color-mix(in srgb, currentColor 8%, transparent);
+  --view-selected-color: color-mix(in srgb, var(--accent-bg-color) 25%, transparent);
+  --trough-color: color-mix(in srgb, currentColor 15%, transparent);
+  --trough-hover-color: color-mix(in srgb, currentColor 20%, transparent);
+  --trough-active-color: color-mix(in srgb, currentColor 25%, transparent);
+  --button-bg: color-mix(in srgb, currentColor 10%, transparent);
+  --button-hover-bg: color-mix(in srgb, currentColor 15%, transparent);
+  --button-active-bg: color-mix(in srgb, currentColor 30%, transparent);
+
+  /* Elevation (Libadwaita shadows) */
+  --card-shadow: 0 0 0 1px rgb(0 0 6 / 3%), 0 1px 3px 1px rgb(0 0 6 / 7%),
+    0 2px 6px 2px rgb(0 0 6 / 3%);
+  --popover-shadow: 0 0 0 1px rgb(0 0 0 / 5%), 0 1px 5px 1px rgb(0 0 0 / 9%),
+    0 2px 14px 3px rgb(0 0 0 / 5%);
+  --dialog-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%),
+    0 0 0 1px rgb(0 0 0 / 5%);
+  --toast-shadow: 0 1px 3px 1px rgb(0 0 6 / 7%), 0 2px 6px 2px rgb(0 0 6 / 3%);
+  --slider-shadow: 0 2px 4px rgb(0 0 6 / 20%);
+
+  /* Shape */
+  --button-radius: 9px;
+  --card-radius: 12px;
+  --menu-radius: 9px;
+  --popover-radius: 15px;
+  --dialog-radius: 15px;
+  --alert-radius: 18px;
+  --window-radius: 15px;
+  --headerbar-height: 46px;
+
+  /* Motion (Libadwaita $ease-out-quad, 200ms) */
+  --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --transition: 200ms var(--ease-out-quad);
+}
+
+/* Dark tokens: explicit data-theme="dark" */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --standalone-color-oklab: max(l, 0.85) a b;
+  --destructive-bg-color: var(--red-4);
+  --success-bg-color: var(--green-5);
+  --warning-bg-color: #cd9309;
+  --error-bg-color: var(--red-4);
+
+  --window-bg-color: #222226;
+  --window-fg-color: #ffffff;
+  --view-bg-color: #1d1d20;
+  --view-fg-color: #ffffff;
+  --headerbar-bg-color: #2e2e32;
+  --headerbar-fg-color: #ffffff;
+  --headerbar-border-color: #ffffff;
+  --headerbar-backdrop-color: #222226;
+  --headerbar-shade-color: rgb(0 0 6 / 36%);
+  --headerbar-darker-shade-color: rgb(0 0 12 / 90%);
+  --sidebar-bg-color: #2e2e32;
+  --sidebar-fg-color: #ffffff;
+  --sidebar-backdrop-color: #28282c;
+  --sidebar-shade-color: rgb(0 0 6 / 25%);
+  --sidebar-border-color: rgb(0 0 6 / 36%);
+  --card-bg-color: rgb(255 255 255 / 8%);
+  --card-fg-color: #ffffff;
+  --card-shade-color: rgb(0 0 6 / 36%);
+  --dialog-bg-color: #36363a;
+  --dialog-fg-color: #ffffff;
+  --popover-bg-color: #36363a;
+  --popover-fg-color: #ffffff;
+  --popover-shade-color: rgb(0 0 6 / 25%);
+  --shade-color: rgb(0 0 6 / 25%);
+  --backdrop-color: rgb(0 0 6 / 50%);
+  --window-outline-color: rgb(255 255 255 / 7%);
+}
+
+/* Dark tokens: follow system when no explicit theme is set */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    color-scheme: dark;
+    --standalone-color-oklab: max(l, 0.85) a b;
+    --destructive-bg-color: var(--red-4);
+    --success-bg-color: var(--green-5);
+    --warning-bg-color: #cd9309;
+    --error-bg-color: var(--red-4);
+
+    --window-bg-color: #222226;
+    --window-fg-color: #ffffff;
+    --view-bg-color: #1d1d20;
+    --view-fg-color: #ffffff;
+    --headerbar-bg-color: #2e2e32;
+    --headerbar-fg-color: #ffffff;
+    --headerbar-border-color: #ffffff;
+    --headerbar-backdrop-color: #222226;
+    --headerbar-shade-color: rgb(0 0 6 / 36%);
+    --headerbar-darker-shade-color: rgb(0 0 12 / 90%);
+    --sidebar-bg-color: #2e2e32;
+    --sidebar-fg-color: #ffffff;
+    --sidebar-backdrop-color: #28282c;
+    --sidebar-shade-color: rgb(0 0 6 / 25%);
+    --sidebar-border-color: rgb(0 0 6 / 36%);
+    --card-bg-color: rgb(255 255 255 / 8%);
+    --card-fg-color: #ffffff;
+    --card-shade-color: rgb(0 0 6 / 36%);
+    --dialog-bg-color: #36363a;
+    --dialog-fg-color: #ffffff;
+    --popover-bg-color: #36363a;
+    --popover-fg-color: #ffffff;
+    --popover-shade-color: rgb(0 0 6 / 25%);
+    --shade-color: rgb(0 0 6 / 25%);
+    --backdrop-color: rgb(0 0 6 / 50%);
+    --window-outline-color: rgb(255 255 255 / 7%);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border-opacity: 50%;
+    --dim-opacity: 90%;
+    --disabled-opacity: 40%;
+    --focus-bg-color: color-mix(in srgb, var(--accent-color) 80%, transparent);
+    --window-outline-color: rgb(255 255 255 / 30%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms linear;
+  }
+}
+
+/* Accent selection via data-accent on <html> */
+:root[data-accent="blue"] { --accent-bg-color: var(--accent-blue); }
+:root[data-accent="teal"] { --accent-bg-color: var(--accent-teal); }
+:root[data-accent="green"] { --accent-bg-color: var(--accent-green); }
+:root[data-accent="yellow"] { --accent-bg-color: var(--accent-yellow); }
+:root[data-accent="orange"] { --accent-bg-color: var(--accent-orange); }
+:root[data-accent="red"] { --accent-bg-color: var(--accent-red); }
+:root[data-accent="pink"] { --accent-bg-color: var(--accent-pink); }
+:root[data-accent="purple"] { --accent-bg-color: var(--accent-purple); }
+:root[data-accent="slate"] { --accent-bg-color: var(--accent-slate); }

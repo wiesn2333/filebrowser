@@ -1,0 +1,1614 @@
+/*
+ * Component styles mapped from Libadwaita's SCSS widgets.
+ * Values (colors, radii, paddings, shadows, weights) come from
+ * libadwaita/src/stylesheet/widgets/*.scss — see docs/15-libadwaita-source-analysis.md.
+ */
+
+/* ==========================================================================
+   App shell / ToolbarView (flat top bar by default, like AdwToolbarView)
+   ========================================================================== */
+
+.app-shell {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--window-bg-color);
+  color: var(--window-fg-color);
+  container: app / inline-size;
+}
+
+.toolbar-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--window-bg-color);
+}
+
+.toolbar-view-top {
+  flex: none;
+  z-index: 3;
+}
+
+.toolbar-view-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--window-bg-color);
+  scrollbar-width: thin;
+  scrollbar-color: var(--trough-hover-color) transparent;
+}
+
+.toolbar-view-bottom {
+  flex: none;
+  z-index: 3;
+}
+
+/* ==========================================================================
+   Symbolic icons (rendered as masks so currentColor works like GTK)
+   ========================================================================== */
+
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+/* ==========================================================================
+   Buttons (Libadwaita _buttons.scss)
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 24px;
+  min-width: 16px;
+  padding: 5px 17px;
+  border: none;
+  border-radius: var(--button-radius);
+  background: var(--button-bg);
+  color: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color var(--transition), box-shadow var(--transition);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--button-hover-bg);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--button-active-bg);
+}
+
+.btn.flat {
+  padding: 5px 10px;
+  background: transparent;
+}
+
+.btn.flat:hover:not(:disabled) {
+  background: var(--hover-color);
+}
+
+.btn.flat:active:not(:disabled) {
+  background: var(--active-color);
+}
+
+/* .suggested-action: opaque accent button with currentColor overlays */
+.btn.suggested {
+  color: var(--accent-fg-color);
+  background-color: var(--accent-bg-color);
+  background-image: none;
+}
+
+.btn.suggested:hover:not(:disabled) {
+  background-color: var(--accent-bg-color);
+  background-image: linear-gradient(
+    color-mix(in srgb, currentColor 10%, transparent),
+    color-mix(in srgb, currentColor 10%, transparent)
+  );
+}
+
+.btn.suggested:active:not(:disabled) {
+  background-color: var(--accent-bg-color);
+  background-image: linear-gradient(rgb(0 0 6 / 20%), rgb(0 0 6 / 20%));
+}
+
+/* .destructive-action: tinted destructive color, not a solid red button */
+.btn.destructive {
+  color: var(--destructive-color);
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.btn.destructive:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.btn.destructive:active:not(:disabled) {
+  background: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.btn.pill {
+  padding: 10px 32px;
+  border-radius: 9999px;
+}
+
+.btn:disabled,
+.icon-button:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.btn:focus-visible,
+.icon-button:focus-visible {
+  outline: 2px solid var(--focus-bg-color);
+  outline-offset: -2px;
+}
+
+.icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 5px;
+  flex: none;
+  border-radius: var(--button-radius);
+  color: inherit;
+  background: transparent;
+  transition: background-color var(--transition);
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--hover-color);
+}
+
+.icon-button:active:not(:disabled) {
+  background: var(--active-color);
+}
+
+.icon-button[aria-pressed="true"],
+.icon-button[aria-expanded="true"] {
+  background: var(--selected-color);
+}
+
+.icon-button[aria-pressed="true"]:hover:not(:disabled),
+.icon-button[aria-expanded="true"]:hover:not(:disabled) {
+  background: var(--selected-hover-color);
+}
+
+.icon-button[aria-pressed="true"]:active:not(:disabled),
+.icon-button[aria-expanded="true"]:active:not(:disabled) {
+  background: var(--selected-active-color);
+}
+
+.icon-button.small {
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+}
+
+.icon-button.accent {
+  color: var(--accent-color);
+}
+
+/* Tooltips (Libadwaita _tooltip.scss) */
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 60;
+  padding: 6px 10px;
+  border-radius: var(--button-radius);
+  border: 1px solid var(--tooltip-border-color);
+  background: var(--tooltip-bg-color);
+  color: var(--tooltip-fg-color);
+  font-size: var(--font-size-base);
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 400ms;
+}
+
+[data-tooltip-align="start"]::after {
+  right: auto;
+  left: 0;
+}
+
+/* ==========================================================================
+   Header bar (flat inside ToolbarView, _header-bar.scss + _toolbars.scss)
+   ========================================================================== */
+
+.headerbar {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-height: var(--headerbar-height);
+  padding: 6px 7px 6px;
+  background: transparent;
+  color: inherit;
+  user-select: none;
+}
+
+.headerbar-start,
+.headerbar-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.headerbar-start {
+  justify-self: start;
+  margin-right: 6px;
+}
+
+.headerbar-end {
+  justify-self: end;
+  margin-left: 6px;
+}
+
+.headerbar-title {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headerbar-switcher {
+  display: none;
+}
+
+.headerbar .window-title {
+  display: none;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   View switcher / View switcher bar (_view-switcher.scss)
+   ========================================================================== */
+
+.view-switcher {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 34px;
+}
+
+.view-switcher-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 2px 12px;
+  border-radius: var(--button-radius);
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color var(--transition);
+}
+
+/* Optical alignment: Adwaita Sans has tall ascenders, nudge labels down 1px */
+.view-switcher-btn > span {
+  line-height: 1.15;
+  padding-top: 1px;
+}
+
+.view-switcher-btn:hover {
+  background: var(--hover-color);
+}
+
+.view-switcher-btn:active {
+  background: var(--active-color);
+}
+
+.view-switcher-btn[aria-selected="true"] {
+  background: var(--selected-color);
+}
+
+.view-switcher-btn[aria-selected="true"]:hover {
+  background: var(--selected-hover-color);
+}
+
+.view-switcher-btn[aria-selected="true"]:active {
+  background: var(--selected-active-color);
+}
+
+.view-switcher-btn:focus-visible {
+  outline: 2px solid var(--focus-bg-color);
+  outline-offset: -2px;
+}
+
+.view-switcher-bar {
+  display: none;
+  padding: 7px 6px calc(6px + env(safe-area-inset-bottom));
+  background: var(--window-bg-color);
+  color: var(--window-fg-color);
+}
+
+.view-switcher--bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  min-height: 0;
+}
+
+.view-switcher--bar .view-switcher-btn {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  height: auto;
+  min-height: 48px;
+  padding: 4px 4px;
+  border-radius: var(--button-radius);
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.view-switcher--bar .view-switcher-btn > span {
+  padding: 1px 3px;
+}
+
+/* ==========================================================================
+   Search bar (flat inline inside ToolbarView; entry uses $button_color)
+   ========================================================================== */
+
+.search-reveal {
+  height: 46px;
+  overflow: hidden;
+  will-change: height;
+}
+
+.search-reveal .search-bar {
+  transition: transform 200ms var(--ease-out-quad);
+  will-change: transform;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 6px 6px;
+  background: transparent;
+  color: inherit;
+}
+
+/* Search bar reveal: clip height while the bar slides down (GtkRevealer-style) */
+.search-enter-active,
+.search-leave-active {
+  transition: height 200ms var(--ease-out-quad);
+  overflow: hidden;
+}
+
+.search-enter-from,
+.search-leave-to {
+  height: 0;
+}
+
+.search-enter-from .search-bar,
+.search-leave-to .search-bar {
+  transform: translateY(-100%);
+}
+
+.search-enter-to .search-bar,
+.search-leave-from .search-bar {
+  transform: translateY(0);
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: var(--button-radius);
+  background: var(--button-bg);
+  color: var(--window-fg-color);
+}
+
+.search-field:focus-within {
+  outline: 2px solid var(--focus-bg-color);
+  outline-offset: -2px;
+}
+
+.search-field > .icon {
+  opacity: 0.7;
+}
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+
+.search-field input::placeholder {
+  color: inherit;
+  opacity: var(--dim-opacity);
+}
+
+.search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* ==========================================================================
+   Banner (_toolbars.scss)
+   ========================================================================== */
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--banner-color) 30%, var(--window-bg-color));
+  color: var(--window-fg-color);
+  font-weight: 700;
+}
+
+.banner > span {
+  flex: 1;
+  text-align: center;
+  padding: 0 6px;
+}
+
+.banner .btn {
+  flex: none;
+  padding: 5px 10px;
+}
+
+/* ==========================================================================
+   Page / Clamp / Boxed lists / rows (_lists.scss + _misc.scss)
+   ========================================================================== */
+
+.page {
+  padding: 24px 12px 48px;
+}
+
+.clamp {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.section-heading {
+  margin: 0 12px 6px;
+}
+
+.boxed-list {
+  background: var(--card-bg-color);
+  color: var(--card-fg-color);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.boxed-list > * + * {
+  border-top: 1px solid var(--card-shade-color);
+}
+
+@media (prefers-contrast: more) {
+  .boxed-list {
+    box-shadow: 0 0 0 1px var(--border-color), 0 1px 3px 1px rgb(0 0 6 / 7%),
+      0 2px 6px 2px rgb(0 0 6 / 3%);
+  }
+
+  .boxed-list > * + * {
+    border-top-color: var(--border-color);
+  }
+}
+
+/* AdwActionRow: outer row 2px padding + content margin 12px, header min-height 50px */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 2px 12px;
+}
+
+.row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 0;
+}
+
+.row-title {
+  font-weight: inherit;
+  overflow-wrap: anywhere;
+}
+
+.row-subtitle {
+  font-size: 0.833em;
+  font-weight: 400;
+  line-height: 1.35;
+  opacity: var(--dim-opacity);
+  overflow-wrap: anywhere;
+}
+
+.row-suffix {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* Task rows */
+.task-row {
+  align-items: flex-start;
+  padding: 2px 8px 2px 12px;
+  transition: background-color var(--transition);
+}
+
+.task-row:hover {
+  background-color: color-mix(in srgb, currentColor 3%, transparent);
+}
+
+.task-row:active {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.task-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--trough-color);
+  color: var(--accent-fg-color);
+  transition: background-color var(--transition), box-shadow var(--transition);
+}
+
+.task-check:hover {
+  box-shadow: inset 0 0 0 2px var(--trough-hover-color);
+}
+
+.task-check:active {
+  background: var(--trough-active-color);
+  box-shadow: none;
+}
+
+.task-check[aria-checked="true"] {
+  background: var(--accent-bg-color);
+  box-shadow: none;
+}
+
+.task-check:focus-visible {
+  outline: 2px solid var(--focus-bg-color);
+  outline-offset: 2px;
+}
+
+.task-check .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.task-title {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.task-row.is-done .task-title,
+.task-row.is-done .task-note {
+  text-decoration: line-through;
+  opacity: var(--dim-opacity);
+}
+
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-top: 6px;
+  flex: none;
+}
+
+.task-actions .icon-button {
+  width: 30px;
+  height: 30px;
+}
+
+/* ==========================================================================
+   Status page (_misc.scss)
+   ========================================================================== */
+
+.status-wrapper {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.status-wrapper .status-page {
+  flex: 1;
+}
+
+.status-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px 12px;
+}
+
+.status-page-icon {
+  color: color-mix(in srgb, currentColor var(--dim-opacity), transparent);
+  margin-bottom: 24px;
+}
+
+.status-page h2 {
+  margin: 0;
+  max-width: 16ch;
+}
+
+.status-page p {
+  margin: 12px 0 0;
+  max-width: 40ch;
+  font-weight: 400;
+  line-height: 140%;
+}
+
+.status-page-actions {
+  margin-top: 24px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Form controls (switch, combo row, accent swatches, entry)
+   ========================================================================== */
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 2px 12px;
+  text-align: start;
+  transition: background-color var(--transition);
+}
+
+.switch-row:hover {
+  background-color: color-mix(in srgb, currentColor 3%, transparent);
+}
+
+.switch-row:active {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.switch-row:focus-visible {
+  outline: 2px solid var(--focus-bg-color);
+  outline-offset: -2px;
+}
+
+.switch-row .row-text {
+  text-align: start;
+}
+
+.switch {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  flex: none;
+  border-radius: 14px;
+  padding: 3px;
+  background: var(--trough-color);
+  transition: background-color var(--transition);
+}
+
+.switch-row:hover .switch {
+  background: var(--trough-hover-color);
+}
+
+.switch-row:active .switch {
+  background: var(--trough-active-color);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: color-mix(in srgb, white 80%, var(--view-bg-color));
+  box-shadow: var(--slider-shadow);
+  transition: transform var(--transition), background-color var(--transition);
+}
+
+.switch-row[aria-checked="true"] .switch {
+  background: var(--accent-bg-color);
+}
+
+.switch-row[aria-checked="true"]:hover .switch {
+  background-color: var(--accent-bg-color);
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--accent-fg-color) 10%, transparent),
+    color-mix(in srgb, var(--accent-fg-color) 10%, transparent)
+  );
+}
+
+.switch-row[aria-checked="true"]:active .switch {
+  background-color: var(--accent-bg-color);
+  background-image: linear-gradient(rgb(0 0 6 / 20%), rgb(0 0 6 / 20%));
+}
+
+.switch-row[aria-checked="true"] .switch::after {
+  transform: translateX(20px);
+  background: #ffffff;
+}
+
+/* Combo row (AdwComboRow visual: title/subtitle + current value + arrow) */
+.combo-anchor {
+  position: relative;
+}
+
+.combo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 2px 12px;
+  text-align: start;
+  transition: background-color var(--transition);
+}
+
+.combo-row:hover {
+  background-color: color-mix(in srgb, currentColor 3%, transparent);
+}
+
+.combo-row:active {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.combo-row:focus-visible {
+  outline: 2px solid var(--focus-bg-color);
+  outline-offset: -2px;
+}
+
+.combo-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  opacity: var(--dim-opacity);
+}
+
+/* AdwComboRow popover: native Popover API keeps it in the top layer so it
+   escapes the boxed list / dialog clipping; position is set from JS. */
+.combo-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 100;
+  min-width: 160px;
+  padding: 6px;
+  border: none;
+  border-radius: var(--popover-radius);
+  background: var(--popover-bg-color);
+  color: var(--popover-fg-color);
+  box-shadow: var(--popover-shadow);
+  overflow: visible;
+  animation: menu-in 120ms var(--ease-out-quad);
+}
+
+.combo-popover::before,
+.menu-popover::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 14px;
+  width: 10px;
+  height: 10px;
+  background: var(--popover-bg-color);
+  border-top: 1px solid rgb(0 0 0 / 6%);
+  border-left: 1px solid rgb(0 0 0 / 6%);
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+.combo-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--menu-radius);
+  text-align: start;
+  color: inherit;
+}
+
+.combo-option:hover,
+.combo-option:focus-visible {
+  background: var(--selected-color);
+  outline: none;
+}
+
+.combo-option[aria-selected="true"] {
+  font-weight: 700;
+}
+
+.combo-option .icon {
+  margin-left: auto;
+  opacity: 0.8;
+}
+
+/* Accent color swatches (colour chooser, 9 named palette colors) */
+.accent-picker {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+@media (max-width: 540px) {
+  .accent-picker {
+    flex-wrap: wrap;
+    max-width: 174px;
+  }
+}
+
+.accent-swatch {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--swatch-color);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(0 0 6 / 12%);
+}
+
+.accent-swatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.accent-swatch:has(input:checked) {
+  box-shadow: 0 0 0 2px var(--card-bg-color), 0 0 0 4px var(--accent-bg-color);
+}
+
+.accent-swatch:has(input:focus-visible) {
+  outline: 2px solid var(--focus-bg-color);
+  outline-offset: 3px;
+}
+
+/* Entry (Libadwaita _entries.scss: $button_color background, 9px radius, 34px) */
+.entry {
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: none;
+  border-radius: var(--button-radius);
+  background: var(--button-bg);
+  color: inherit;
+}
+
+.entry::placeholder {
+  color: inherit;
+  opacity: var(--dim-opacity);
+}
+
+.entry:focus {
+  outline: 2px solid var(--focus-bg-color);
+  outline-offset: -2px;
+}
+
+@media (prefers-contrast: more) {
+  .btn,
+  .entry,
+  .search-field {
+    box-shadow: inset 0 0 0 1px var(--border-color);
+  }
+}
+
+/* ==========================================================================
+   Menu popover (_popovers.scss + _menus.scss)
+   ========================================================================== */
+
+.menu-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.menu-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: var(--popover-radius);
+  background: var(--popover-bg-color);
+  color: var(--popover-fg-color);
+  box-shadow: var(--popover-shadow);
+  animation: menu-in 120ms var(--ease-out-quad);
+}
+
+.menu-popover::before {
+  right: 12px;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--menu-radius);
+  background: transparent;
+  color: inherit;
+  font-weight: 400;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.menu-item:hover:not(:disabled),
+.menu-item:focus-visible {
+  background: var(--selected-color);
+  outline: none;
+}
+
+.menu-item:active:not(:disabled) {
+  background: var(--selected-active-color);
+}
+
+.menu-item:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.menu-item.danger {
+  color: var(--error-color);
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--border-color);
+}
+
+/* ==========================================================================
+   Toast (_misc.scss: dark pill, #505053, radius 150px)
+   ========================================================================== */
+
+.toast-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 24px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(440px, 100%);
+  min-height: 46px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 150px;
+  background: var(--toast-bg-color);
+  color: var(--toast-fg-color);
+  box-shadow: var(--toast-shadow);
+  animation: toast-in 180ms var(--ease-out-quad);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+.toast-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0 6px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.toast-action {
+  flex: none;
+  min-height: 24px;
+  padding: 5px 10px;
+  border-radius: var(--button-radius);
+  background: var(--button-bg);
+  color: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.toast-action:hover {
+  background: var(--button-hover-bg);
+}
+
+.toast-action:active {
+  background: var(--button-active-bg);
+}
+
+.toast > .icon-button {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+}
+
+.toast > .icon-button:hover {
+  background: var(--button-hover-bg);
+}
+
+/* ==========================================================================
+   Adaptive dialogs (_dialogs.scss + _message-dialog.scss)
+   ========================================================================== */
+
+.adw-dialog {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dialog-fg-color);
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  margin: auto;
+}
+
+/* ::backdrop does not reliably inherit custom properties; use literal colors
+   (Libadwaita shade-color * 2: light ~14%, dark 50%) and fade it in. */
+.adw-dialog::backdrop {
+  background: rgb(0 0 6 / 14%);
+}
+
+.adw-dialog[open]::backdrop {
+  animation: backdrop-in 200ms var(--ease-out-quad);
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .adw-dialog::backdrop {
+    background: rgb(0 0 6 / 50%);
+  }
+}
+
+:root[data-theme="dark"] .adw-dialog::backdrop {
+  background: rgb(0 0 6 / 50%);
+}
+
+.adw-dialog[open] .adw-dialog-surface {
+  animation: dialog-in 180ms var(--ease-out-quad);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Closing animation: surface + shadow + backdrop fade out before .close() */
+.adw-dialog[open].is-closing .adw-dialog-surface {
+  animation: dialog-out 160ms var(--ease-out-quad) forwards;
+}
+
+.adw-dialog[open].is-closing::backdrop {
+  animation: backdrop-out 160ms var(--ease-out-quad) forwards;
+}
+
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.adw-dialog-surface {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - 24px));
+  max-height: min(84dvh, 760px);
+  overflow: hidden;
+  border-radius: var(--dialog-radius);
+  background: var(--dialog-bg-color);
+  color: var(--dialog-fg-color);
+  box-shadow: var(--dialog-shadow);
+  outline: 1px solid var(--window-outline-color);
+  outline-offset: -1px;
+}
+
+@media (prefers-contrast: more) {
+  .adw-dialog-surface {
+    outline-color: rgb(255 255 255 / 30%);
+    box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%),
+      0 0 0 1px rgb(0 0 0 / 80%);
+  }
+}
+
+.adw-dialog .headerbar {
+  background: transparent;
+  color: inherit;
+}
+
+.adw-dialog--small .adw-dialog-surface {
+  width: min(420px, calc(100vw - 24px));
+}
+
+.adw-dialog--alert .adw-dialog-surface {
+  width: min(420px, calc(100vw - 24px));
+  border-radius: var(--alert-radius);
+}
+
+.adw-dialog--prefs .adw-dialog-surface {
+  width: min(640px, calc(100vw - 24px));
+  min-height: 360px;
+  max-height: 86dvh;
+  container: prefs / inline-size;
+}
+
+.adw-dialog--about .adw-dialog-surface {
+  width: min(360px, calc(100vw - 24px));
+  max-height: 88dvh;
+}
+
+.adw-dialog--shortcuts .adw-dialog-surface {
+  width: min(560px, calc(100vw - 24px));
+  height: min(600px, 86dvh);
+}
+
+/* Alert dialog (Libadwaita _message-dialog.scss) */
+.alert-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 32px 24px 9px;
+}
+
+.alert-dialog h2 {
+  margin: 0;
+  max-width: 22ch;
+}
+
+.alert-dialog p {
+  margin: 0;
+  max-width: 40ch;
+}
+
+.alert-actions {
+  display: flex;
+  gap: 12px;
+  padding: 12px 24px 24px;
+}
+
+.alert-actions .btn {
+  flex: 1;
+  min-width: 60px;
+  min-height: 24px;
+  padding: 10px 20px;
+  border-radius: 12px;
+}
+
+/* Preferences dialog (AdwPreferencesDialog: headerbar ViewSwitcher + 600px page clamp) */
+.prefs-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.prefs-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 12px 36px;
+}
+
+.prefs-clamp {
+  max-width: 600px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.prefs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prefs-group-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 12px;
+  margin-bottom: 6px;
+}
+
+.prefs-group-title {
+  margin: 0;
+}
+
+.prefs-group-desc {
+  margin: 0;
+  font-weight: 400;
+  line-height: 140%;
+  opacity: var(--dim-opacity);
+}
+
+.prefs-content .boxed-list {
+  margin-top: 0;
+}
+
+.prefs-header-switcher {
+  display: flex;
+}
+
+.prefs-switcher-bar {
+  display: none;
+  padding: 7px 6px calc(6px + env(safe-area-inset-bottom));
+  background: var(--dialog-bg-color);
+}
+
+@container prefs (max-width: 600px) {
+  .prefs-header-switcher {
+    display: none;
+  }
+
+  .adw-dialog--prefs .headerbar .window-title {
+    display: block;
+  }
+
+  .prefs-switcher-bar {
+    display: block;
+  }
+}
+
+/* Shortcuts dialog (_shortcuts-dialog.scss) */
+.shortcuts-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 12px 24px;
+}
+
+.shortcuts-clamp {
+  max-width: 600px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.shortcuts-section-title {
+  margin: 12px 12px 6px;
+  font-weight: 700;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 9px 12px;
+}
+
+.kbd-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--button-bg);
+  box-shadow: inset 0 -2px var(--card-shade-color);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (prefers-contrast: more) {
+  kbd {
+    box-shadow: inset 0 -2px var(--card-shade-color), 0 0 0 1px var(--border-color);
+  }
+}
+
+.kbd-plus {
+  opacity: var(--dim-opacity);
+}
+
+/* About dialog (AdwAboutDialog: width 360, title-1 name, accent version pill, link rows) */
+.about-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+}
+
+.about-icon {
+  width: 128px;
+  height: 128px;
+  margin-top: 6px;
+}
+
+.about-name {
+  margin-top: 18px;
+  font-weight: 800;
+  font-size: 181%;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.about-developer {
+  margin-top: 4px;
+  font-weight: 400;
+}
+
+.about-version {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 9px;
+  padding: 4px 18px 3px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+  color: var(--accent-color);
+  font-weight: 700;
+  font-size: 82%;
+  line-height: 1.25;
+}
+
+.about-comments {
+  margin: 18px 0 0;
+  max-width: 34ch;
+  font-weight: 400;
+  line-height: 140%;
+  opacity: var(--dim-opacity);
+}
+
+.about-links {
+  width: 100%;
+  margin-top: 18px;
+  text-align: start;
+}
+
+.about-links .row {
+  color: inherit;
+  text-decoration: none;
+}
+
+.about-links .row:hover {
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+
+.about-legal {
+  margin: 18px 0 0;
+  max-width: 40ch;
+  font-size: 82%;
+  line-height: 140%;
+  opacity: var(--dim-opacity);
+}
+
+/* Add task dialog */
+.add-task-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.add-task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+}
+
+.add-task-label {
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Responsive: app container queries
+   ========================================================================== */
+
+@container app (max-width: 620px) {
+  .headerbar-switcher {
+    display: none;
+  }
+
+  .headerbar .window-title {
+    display: block;
+  }
+
+  .view-switcher-bar {
+    display: block;
+  }
+
+  .page {
+    padding: 18px 6px 32px;
+  }
+
+  .status-page {
+    padding: 28px 20px 40px;
+  }
+
+  .toast-overlay {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+}
+
+@container app (min-width: 621px) {
+  .headerbar-switcher {
+    display: flex;
+  }
+
+  .view-switcher-bar {
+    display: none;
+  }
+}
+
+/* Adaptive dialog: bottom sheet on narrow screens */
+@media (max-width: 540px) {
+  .adw-dialog[open] {
+    margin: auto auto 0;
+    width: 100%;
+  }
+
+  .adw-dialog-surface,
+  .adw-dialog--small .adw-dialog-surface,
+  .adw-dialog--alert .adw-dialog-surface,
+  .adw-dialog--prefs .adw-dialog-surface,
+  .adw-dialog--about .adw-dialog-surface,
+  .adw-dialog--shortcuts .adw-dialog-surface {
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: var(--dialog-radius) var(--dialog-radius) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .adw-dialog--alert .adw-dialog-surface {
+    border-radius: var(--alert-radius) var(--alert-radius) 0 0;
+  }
+
+  .adw-dialog--prefs .adw-dialog-surface,
+  .adw-dialog--shortcuts .adw-dialog-surface {
+    height: 88dvh;
+  }
+
+  .adw-dialog[open] .adw-dialog-surface {
+    animation: sheet-in 200ms var(--ease-out-quad);
+  }
+
+  .adw-dialog[open].is-closing .adw-dialog-surface {
+    animation: sheet-out 180ms var(--ease-out-quad) forwards;
+  }
+
+  .alert-dialog {
+    padding-top: 24px;
+  }
+
+  .alert-actions {
+    padding: 9px 18px 18px;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
