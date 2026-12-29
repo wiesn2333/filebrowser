@@ -5,6 +5,7 @@ import AppIcon from './AppIcon.vue'
 import BoxedList from './BoxedList.vue'
 import HeaderBar from './HeaderBar.vue'
 import { uid } from '../utils/id.js'
+import { globalVars } from '../config.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -13,8 +14,10 @@ const props = defineProps({
 const emit = defineEmits(['update:open'])
 
 const headingId = uid('about-heading')
+const appName = computed(() => globalVars.name || 'FileBrowser')
+const appVersion = computed(() => globalVars.version ? `Version ${globalVars.version}` : 'FileBrowser')
 const dialogRef = ref(null)
-const iconUrl = computed(() => `${import.meta.env.BASE_URL}app-icon.svg`)
+const iconUrl = computed(() => globalVars.loginIcon || `${globalVars.baseURL}app-icon.svg`)
 
 watch(
   () => props.open,
@@ -40,7 +43,7 @@ function cancel() {
   >
     <HeaderBar>
       <template #title>
-        <span :id="headingId">FileBrowser</span>
+        <span :id="headingId">{{ appName }}</span>
       </template>
       <template #end>
         <button
@@ -57,17 +60,17 @@ function cancel() {
 
     <div class="about-body">
       <img class="about-icon" :src="iconUrl" alt="" width="128" height="128" />
-      <div class="about-name">FileBrowser</div>
-      <div class="about-developer">Libadwaita Prototype</div>
-      <div class="about-version">Prototype 0.1</div>
+      <div class="about-name">{{ appName }}</div>
+      <div class="about-developer">{{ appName }}</div>
+      <div class="about-version">{{ appVersion }}</div>
       <p class="about-comments">
-        A minimal interactive prototype of the FileBrowser web interface in a GNOME / Libadwaita style.
+        A GNOME / Libadwaita style web interface for FileBrowser.
       </p>
 
       <BoxedList class="about-links">
         <a
           class="row"
-          href="https://developer.gnome.org/hig/"
+          href="https://filebrowserquantum.com"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -86,7 +89,7 @@ function cancel() {
       </BoxedList>
 
       <p class="about-legal">
-        © 2026 FileBrowser contributors. Prototype for the Libadwaita redesign.
+        © 2026 FileBrowser contributors.
       </p>
     </div>
   </AdwDialog>

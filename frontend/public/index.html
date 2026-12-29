@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" class="{{ if .htmlVars.defaultDarkMode }}dark-mode{{ end }}">
+<head>
+  <meta charset="utf-8">
+  {{- if .htmlVars.autoDarkMode }}
+  <script nonce="{{ .cspNonce }}">
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      document.documentElement.classList.add("dark-mode");
+    }
+  </script>
+  {{- end }}
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ .htmlVars.title }}</title>
+  <link rel="icon" type="image/png" sizes="256x256" href="{{ .htmlVars.favicon }}">
+  <link rel="manifest" href="{{ .htmlVars.manifestURL }}" crossorigin="use-credentials">
+  <meta name="theme-color" content="{{ .htmlVars.color }}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ .htmlVars.appIcon }}">
+  <meta name="description" content="{{ .htmlVars.description }}">
+  <script id="app-config" type="application/json">{{ .globalVars }}</script>
+  <style>
+    :root { --background: {{ .htmlVars.lightBackground }}; }
+    .dark-mode { --background: {{ .htmlVars.darkBackground }}; }
+    html { background-color: var(--background); min-height: calc(100% + env(safe-area-inset-top, 0px)); }
+    body { margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/src/main.js"></script>
+  <style>
+    {{ .htmlVars.customCSS }}
+  </style>
+  <style id="user-selected-theme">
+    {{ .htmlVars.userSelectedTheme }}
+  </style>
+</body>
+</html>

@@ -1,6 +1,5 @@
 import { appState, nextSessionId } from '../store/app.js'
-
-const API_PREFIX = '/api'
+import { apiPath, globalVars } from '../config.js'
 
 export class ApiError extends Error {
   constructor(message, status = 0) {
@@ -11,7 +10,7 @@ export class ApiError extends Error {
 }
 
 function buildUrl(path, params = {}) {
-  let url = `${API_PREFIX}/${String(path).replace(/^\//, '')}`
+  let url = apiPath(String(path).replace(/^\//, ''))
   const query = []
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null || value === '') continue
@@ -72,8 +71,9 @@ export async function request(path, { params, method = 'GET', body, headers = {}
   }
 
   if (res.status === 401) {
-    appState.user = null
-    throw new ApiError('Session expired. Sign in again.', 401)
+    if (String(path) !== 'auth/login') appState.user = null
+    const message = await parseError(res)
+    throw new ApiError(message || (String(path) === 'auth/login' ? 'Invalid credentials' : 'Session expired. Sign in again.'), 401)
   }
   if (!res.ok) {
     throw new ApiError(await parseError(res), res.status)
@@ -110,12 +110,14 @@ export async function login(username, password, otp = '') {
 }
 
 export async function logout() {
+  let result = null
   try {
-    await request('auth/logout', { method: 'POST', rawBody: true, body: '' })
+    result = await request('auth/logout', { method: 'POST', rawBody: true, body: '' })
   } catch {
     // ignore logout network errors
   }
   nextSessionId()
+  return result
 }
 
 export async function getSelf() {
@@ -296,7 +298,9 @@ export async function uploadFile(source, dir, file, onProgress) {
       params: { source, path: target, override: 'true' },
       body: file,
       rawBody: true,
-      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+      },
     })
   }
 }
@@ -342,7 +346,7 @@ export async function renameItem(item, newName) {
         toSource: item.source,
         toPath: newPath,
       }],
-      action: 'move',
+      action: 'rename',
       overwrite: false,
       rename: false,
     },
@@ -351,13 +355,40 @@ export async function renameItem(item, newName) {
   })
 }
 
+function mediaIsStreamFile(item) {
+  const type = String(item?.type || '').toLowerCase()
+  const name = String(item?.name || item?.path || '').toLowerCase()
+  return type.startsWith('audio/') || type.startsWith('video/') || /\.(mp3|wav|ogg|flac|m4a|aac|mp4|webm|mkv|mov|avi)$/.test(name)
+}
+
 export function getInlineUrl(source, path) {
   return buildUrl('resources/download', {
     source,
     file: path,
     inline: 'true',
-    sessionId: appState.sessionId,
   })
+}
+
+export function getRawViewUrl(source, path, viewToken) {
+  const params = { source, file: path }
+  if (viewToken) params.viewToken = viewToken
+  return buildUrl('resources/view', params)
+}
+
+export function getMediaStreamUrl(source, path, viewToken) {
+  const params = { source, file: path }
+  if (viewToken) params.viewToken = viewToken
+  return buildUrl('media/stream', params)
+}
+
+export function getItemViewUrl(item) {
+  if (mediaIsStreamFile(item) && item?.viewToken) {
+    return getMediaStreamUrl(item.source, item.path, item.viewToken)
+  }
+  if (item?.viewToken && !mediaIsStreamFile(item)) {
+    return getRawViewUrl(item.source, item.path, item.viewToken)
+  }
+  return getInlineUrl(item.source, item.path)
 }
 
 export function getDownloadUrl(source, paths) {
@@ -383,7 +414,7 @@ export function triggerDownload(source, paths) {
 export async function searchResources(query, sources, signal) {
   const sourceList = Array.isArray(sources) ? sources : [sources]
   const data = await request('tools/search', {
-    params: { query, sources: sourceList },
+    params: { query, sources: sourceList.join(',') },
     signal,
   })
   const list = Array.isArray(data) ? data : (data?.items || data?.results || [])
@@ -423,5 +454,6 @@ export async function listShares() {
 }
 
 export function shareUrl(hash) {
-  return `${window.location.origin}${window.location.pathname.replace(/\/[^/]*$/, '/')}public/share/${hash}`
+  const origin = (globalVars.externalUrl || window.location.origin).replace(/\/+$/, '')
+  return `${origin}${globalVars.baseURL}public/share/${hash}`
 }

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { appState, bootstrapSession, isLoggedIn, loadSources, sourceNames, defaultSource } from '../store/app.js'
+import { globalVars } from '../config.js'
 
 // Route components are rendered by App.vue based on route.name; records exist
 // for URL ownership, guards, history, and deep links.
@@ -9,12 +10,12 @@ const routes = [
   { path: '/login', name: 'login', component: Empty },
   { path: '/files/:path*', name: 'files', component: Empty },
   { path: '/settings', name: 'settings', component: Empty },
-  { path: '/tools/:toolName?', name: 'tools', component: Empty },
+  { path: '/tools/:toolName?', redirect: '/files' },
   { path: '/:pathMatch(.*)*', redirect: '/files' },
 ]
 
 export const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(globalVars.baseURL),
   routes,
 })
 
@@ -59,7 +60,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  const appName = 'FileBrowser'
+  const appName = globalVars.name || 'FileBrowser'
   const label = to.name === 'login' ? 'Sign In'
     : to.name === 'settings' ? 'Settings'
     : to.name === 'tools' ? (to.params.toolName || 'Tools')

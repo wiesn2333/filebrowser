@@ -4,7 +4,7 @@ import AppIcon from '../components/AppIcon.vue'
 import BoxedList from '../components/BoxedList.vue'
 import FileIcon from '../components/FileIcon.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
-import { fetchTextContent, getInlineUrl } from '../api/client.js'
+import { fetchTextContent, getItemViewUrl } from '../api/client.js'
 import { formatBytes, formatModified, isAudioItem, isImageItem, isPdfItem, isTextItem, isVideoItem } from '../utils/format.js'
 
 const props = defineProps({
@@ -20,7 +20,7 @@ const textLoading = ref(false)
 const textError = ref('')
 let textAbort = null
 
-const rawUrl = computed(() => getInlineUrl(props.item.source, props.item.path))
+const rawUrl = computed(() => getItemViewUrl(props.item))
 const isImage = computed(() => isImageItem(props.item))
 const isVideo = computed(() => isVideoItem(props.item))
 const isAudio = computed(() => isAudioItem(props.item))

@@ -12,6 +12,7 @@ import StatusPage from '../components/StatusPage.vue'
 import PreviewView from './PreviewView.vue'
 import * as api from '../api/client.js'
 import { appState, sourceNames } from '../store/app.js'
+import { globalVars } from '../config.js'
 import { filesRoute } from '../router/index.js'
 import { showToast } from '../composables/useToasts.js'
 import { formatBytes, formatModified } from '../utils/format.js'
@@ -20,7 +21,7 @@ const props = defineProps({
   query: { type: String, default: '' },
 })
 
-const emit = defineEmits(['status', 'clear-search', 'share-current'])
+const emit = defineEmits(['status', 'clear-search'])
 
 const route = useRoute()
 const router = useRouter()
@@ -175,40 +176,38 @@ async function load() {
   loading.value = true
   error.value = null
   selected.value = []
-  currentItem.value = null
-  directory.value = null
-  items.value = []
-  previewSiblings.value = []
-  appState.currentIsFile = false
-  appState.currentItem = null
   try {
     const data = await api.fetchResource(currentSource.value, currentPath.value, { signal: controller.signal })
     if (controller.signal.aborted) return
     if (data.type === 'directory') {
+      currentItem.value = null
+      previewSiblings.value = []
       directory.value = data
       items.value = data.items || []
       appState.currentSource = currentSource.value
-      const title = data.name || sourceDisplayName.value
+      const title = currentPath.value === '/' ? sourceDisplayName.value : (data.name || sourceDisplayName.value)
       appState.currentPath = currentPath.value
       appState.currentTitle = title
       appState.currentIsFile = false
       appState.currentItem = null
-      document.title = `FileBrowser - ${title}`
+      document.title = `${globalVars.name} - ${title}`
     } else {
+      directory.value = null
+      items.value = []
       currentItem.value = data
       appState.currentSource = currentSource.value
       appState.currentPath = currentPath.value
       appState.currentTitle = data.name
       appState.currentIsFile = true
       appState.currentItem = data
-      document.title = `FileBrowser - ${data.name}`
+      document.title = `${globalVars.name} - ${data.name}`
       try {
         const parent = await api.fetchResource(currentSource.value, api.parentPath(currentPath.value), { signal: controller.signal })
         if (parent.type === 'directory') {
           previewSiblings.value = (parent.items || []).filter((entry) => !entry.isDir)
         }
       } catch {
-        previewSiblings.value = []
+        // keep previous sibling list stable while switching files
       }
     }
   } catch (err) {
@@ -218,8 +217,14 @@ async function load() {
       return
     }
     error.value = err
+    currentItem.value = null
+    directory.value = null
+    items.value = []
+    previewSiblings.value = []
     appState.currentTitle = api.baseName(currentPath.value) || sourceDisplayName.value
-    document.title = `FileBrowser - ${appState.currentTitle}`
+    appState.currentIsFile = false
+    appState.currentItem = null
+    document.title = `${globalVars.name} - ${appState.currentTitle}`
   } finally {
     if (fetchAbort === controller) {
       fetchAbort = null
@@ -238,6 +243,13 @@ function scheduleSearch(term) {
   if (!query) {
     searchResults.value = []
     searchLoading.value = false
+    return
+  }
+  const minLength = Number(globalVars.minSearchLength || 1)
+  if (query.length < minLength) {
+    searchResults.value = []
+    searchLoading.value = false
+    searchError.value = `Type at least ${minLength} characters to search.`
     return
   }
   searchLoading.value = true
@@ -323,12 +335,18 @@ async function handleInputSubmit(value) {
       await api.createFolder(currentSource.value, currentPath.value, value)
       showToast({ title: `Folder “${value}” created` })
     } else if (inputState.mode === 'rename' && selected.value.length === 1) {
-      await api.renameItem(selected.value[0], value)
-      showToast({ title: 'Renamed' })
+      const result = await api.renameItem(selected.value[0], value)
+      const failed = Array.isArray(result?.failed) ? result.failed.length : 0
+      showToast({ title: failed > 0 ? 'Rename failed' : 'Renamed' })
     } else if (inputState.mode === 'copy' || inputState.mode === 'move') {
       const dest = value.startsWith('/') ? value : `/${value}`
-      await api.moveCopyItems({ items: selected.value, action: inputState.mode, destDir: dest })
-      showToast({ title: inputState.mode === 'copy' ? 'Copied' : 'Moved' })
+      const result = await api.moveCopyItems({ items: selected.value, action: inputState.mode, destDir: dest })
+      const failed = Array.isArray(result?.failed) ? result.failed.length : 0
+      if (failed > 0) {
+        showToast({ title: `${failed} item(s) could not be ${inputState.mode === 'copy' ? 'copied' : 'moved'}` })
+      } else {
+        showToast({ title: inputState.mode === 'copy' ? 'Copied' : 'Moved' })
+      }
     }
     inputState.open = false
     await load()
@@ -380,8 +398,13 @@ function deleteSelected() {
 async function confirmDelete() {
   const targets = [...selected.value]
   try {
-    await api.deleteItems(targets)
-    showToast({ title: targets.length === 1 ? `“${targets[0].name}” deleted` : `${targets.length} items deleted` })
+    const result = await api.deleteItems(targets)
+    const failed = Array.isArray(result?.failed) ? result.failed.length : 0
+    if (failed > 0) {
+      showToast({ title: `${failed} item(s) could not be deleted` })
+    } else {
+      showToast({ title: targets.length === 1 ? `“${targets[0].name}” deleted` : `${targets.length} items deleted` })
+    }
     selected.value = []
     await load()
   } catch (err) {
@@ -569,8 +592,7 @@ onBeforeUnmount(() => {
               :sort-asc="sortAsc"
               :view-mode="viewMode"
               @sort="setSortFromMenu"
-              @columns="showToast({ title: 'Column chooser would open here' })"
-              @update:view-mode="viewMode = $event"
+                  @update:view-mode="viewMode = $event"
             />
           </div>
         </div>
@@ -590,7 +612,6 @@ onBeforeUnmount(() => {
               <AppIcon v-if="sortKey === 'modified'" :name="sortAsc ? 'pan-down' : 'pan-up'" :size="12" />
             </button>
           </span>
-          <span class="star-header" aria-hidden="true"></span>
         </div>
       </div>
 
@@ -614,7 +635,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-else-if="searchTerm && searchError" class="empty-pad">
-          <StatusPage icon="dialog-error" title="Search Failed" :description="searchError">
+          <StatusPage :icon="searchTerm.length < Number(globalVars.minSearchLength || 1) ? 'system-search' : 'dialog-error'" :title="searchTerm.length < Number(globalVars.minSearchLength || 1) ? 'Search' : 'Search Failed'" :description="searchError">
             <button type="button" class="btn pill" @click="$emit('clear-search')">Clear Search</button>
           </StatusPage>
         </div>
@@ -671,14 +692,6 @@ onBeforeUnmount(() => {
                 <span class="size">{{ item.isDir ? 'Folder' : formatBytes(item.size) }}</span>
                 <span class="modified">{{ formatModified(item.modified) }}</span>
               </span>
-              <button
-                type="button"
-                class="icon-button small star-toggle"
-                aria-label="Add to Favorites"
-                data-tooltip="Add to Favorites"
-              >
-                <AppIcon name="star" :size="15" />
-              </button>
             </div>
           </BoxedList>
         </div>

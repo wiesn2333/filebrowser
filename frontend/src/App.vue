@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AboutDialog from './components/AboutDialog.vue'
 import AppIcon from './components/AppIcon.vue'
@@ -13,9 +13,9 @@ import ToolbarView from './components/ToolbarView.vue'
 import FilesView from './views/FilesView.vue'
 import LoginView from './views/LoginView.vue'
 import SettingsView from './views/SettingsView.vue'
-import ToolsView from './views/ToolsView.vue'
 import { parentPath } from './api/client.js'
 import { appState, defaultSource, logoutUser, sourceNames } from './store/app.js'
+import { globalVars } from './config.js'
 import { filesRoute } from './router/index.js'
 import { useTheme } from './composables/useTheme.js'
 import { showToast } from './composables/useToasts.js'
@@ -48,41 +48,28 @@ const filesStatus = ref({
 
 const settingsCategories = [
   { id: 'appearance', title: 'Appearance', icon: 'appearance', section: 'Personal' },
-  { id: 'behavior', title: 'Behavior', icon: 'preferences', section: 'Personal' },
   { id: 'account', title: 'Account', icon: 'avatar-default', section: 'Account' },
-  { id: 'users', title: 'Users', icon: 'system-users', section: 'Administration' },
-  { id: 'shares', title: 'Shares', icon: 'document-send', section: 'Administration' },
-]
-
-const tools = [
-  { id: 'sizeViewer', name: 'Size Analyzer', description: 'Find the largest files and folders', icon: 'folder-saved-search' },
-  { id: 'duplicateFinder', name: 'Duplicate Finder', description: 'Locate duplicate files', icon: 'view-grid' },
-  { id: 'advancedSearch', name: 'Advanced Search', description: 'Search with filters and scopes', icon: 'system-search' },
-  { id: 'fileWatcher', name: 'File Watcher', description: 'Watch a file for changes', icon: 'utilities-terminal' },
-  { id: 'activityViewer', name: 'Activity Viewer', description: 'Inspect recent activity', icon: 'drive-harddisk' },
-  { id: 'iconPicker', name: 'Icon Picker', description: 'Browse symbolic icons', icon: 'appearance' },
 ]
 
 const section = computed(() => {
   if (route.name === 'settings') return 'settings'
-  if (route.name === 'tools') return 'tools'
   if (route.name === 'files') return appState.currentIsFile ? 'preview' : 'files'
   return 'files'
 })
 
-const settingsCategory = computed(() => String(route.query.category || 'appearance'))
-const activeTool = computed(() => String(route.params.toolName || ''))
-const currentTool = computed(() => tools.find((tool) => tool.id === activeTool.value))
+const settingsCategory = computed(() => {
+  const value = String(route.query.category || 'appearance')
+  return settingsCategories.some((item) => item.id === value) ? value : 'appearance'
+})
 
 const pageTitle = computed(() => {
   if (section.value === 'settings') {
     return settingsCategories.find((item) => item.id === settingsCategory.value)?.title || 'Settings'
   }
-  if (section.value === 'tools') return currentTool.value?.name || 'Tools'
   if (section.value === 'files' || section.value === 'preview') {
     return appState.currentTitle || 'Files'
   }
-  return 'FileBrowser'
+  return globalVars.name || 'FileBrowser'
 })
 
 const settingsSections = computed(() => {
@@ -109,13 +96,12 @@ const filesSidebarLinks = computed(() =>
 const menuSections = [
   [
     { label: 'New Folder…', action: 'new-folder', icon: 'folder-new' },
-    { label: 'Upload Files…', action: 'upload', icon: 'list-add' },
+    { label: 'Upload Files…', action: 'upload', icon: 'document-send' },
   ],
   [
     { label: 'Preferences', action: 'preferences', icon: 'preferences' },
     { label: 'Keyboard Shortcuts', action: 'shortcuts', icon: 'keyboard' },
-    { label: 'Help', action: 'help', icon: 'help' },
-    { label: 'About FileBrowser', action: 'about', icon: 'info' },
+    { label: `About ${globalVars.name || 'FileBrowser'}`, action: 'about', icon: 'info' },
   ],
 ]
 
@@ -144,30 +130,22 @@ function leaveSettings() {
   selectSidebar()
 }
 
-function openTools() {
-  router.push({ name: 'tools' })
-  selectSidebar()
-}
-
-function openTool(id) {
-  router.push({ name: 'tools', params: { toolName: id } })
-}
-
-function backFromTool() {
-  if (window.history.state?.back) router.back()
-  else router.push({ name: 'tools' })
-}
-
 function leavePreview() {
   if (filesViewRef.value?.goParent) filesViewRef.value.goParent()
   else router.push(filesRoute(appState.currentSource || defaultSource(), parentPath(appState.currentPath)))
 }
 
 async function logout() {
-  await logoutUser()
+  const result = await logoutUser()
   searchOpen.value = false
   query.value = ''
   sidebarVisible.value = window.innerWidth > 700
+  const logoutUrl = result?.logoutUrl
+  const defaultLoginUrl = `${globalVars.baseURL}login`
+  if (logoutUrl && logoutUrl !== defaultLoginUrl && !logoutUrl.endsWith(`${globalVars.baseURL}login`)) {
+    window.location.href = logoutUrl
+    return
+  }
   router.replace({ name: 'login' })
   showToast({ title: 'Signed out' })
 }
@@ -227,9 +205,6 @@ function onMenuSelect(action) {
       break
     case 'shortcuts':
       showShortcuts.value = true
-      break
-    case 'help':
-      showToast({ title: 'Help would open in the documentation' })
       break
     case 'about':
       showAbout.value = true
@@ -316,6 +291,16 @@ function onKeydown(event) {
   }
 }
 
+watch(
+  () => route.fullPath,
+  () => {
+    if (searchOpen.value) {
+      searchOpen.value = false
+      query.value = ''
+    }
+  },
+)
+
 let mobileQuery = null
 function onViewportChange(event) {
   if (event.matches) sidebarVisible.value = false
@@ -398,16 +383,6 @@ const sourceCount = computed(() => sourceNames().length)
           <button
             type="button"
             class="sidebar-item"
-            :class="{ active: section === 'tools' }"
-            :aria-current="section === 'tools' ? 'page' : undefined"
-            @click="openTools"
-          >
-            <AppIcon name="applications-system" />
-            <span class="sidebar-item-label">Tools</span>
-          </button>
-          <button
-            type="button"
-            class="sidebar-item"
             @click="openSettings('appearance')"
           >
             <AppIcon name="preferences-system" />
@@ -464,16 +439,6 @@ const sourceCount = computed(() => sourceNames().length)
                 <AppIcon name="go-previous" />
               </button>
               <button
-                v-else-if="section === 'tools' && activeTool"
-                type="button"
-                class="icon-button"
-                aria-label="Back"
-                data-tooltip="Back"
-                @click="backFromTool"
-              >
-                <AppIcon name="go-previous" />
-              </button>
-              <button
                 v-else
                 type="button"
                 class="icon-button sidebar-toggle-button"
@@ -493,7 +458,6 @@ const sourceCount = computed(() => sourceNames().length)
                 :model-value="query"
                 @update:model-value="query = $event"
                 @close="closeSearch"
-                @filter="showToast({ title: 'Search filter options would open here' })"
               />
               <span v-else class="window-title">{{ pageTitle }}</span>
             </template>
@@ -534,17 +498,6 @@ const sourceCount = computed(() => sourceNames().length)
                 <AppIcon name="system-search" />
               </button>
 
-              <button
-                v-if="section === 'settings'"
-                type="button"
-                class="icon-button hidden-mobile"
-                aria-label="New Item"
-                data-tooltip="New Item"
-                @click="showToast({ title: 'Create dialog would open here' })"
-              >
-                <AppIcon name="list-add" />
-              </button>
-
               <MenuButton ref="menuRef" :sections="menuSections" @select="onMenuSelect" />
             </template>
           </HeaderBar>
@@ -554,7 +507,6 @@ const sourceCount = computed(() => sourceNames().length)
           <FilesView
             v-if="route.name === 'files'"
             ref="filesViewRef"
-            :key="`${route.params.path}`"
             :query="query"
             @status="onFilesStatus"
             @clear-search="clearSearch"
@@ -571,12 +523,6 @@ const sourceCount = computed(() => sourceNames().length)
             @logout="logout"
           />
 
-          <ToolsView
-            v-else-if="route.name === 'tools'"
-            :tool-id="activeTool"
-            @open-tool="openTool"
-            @toast="showToast({ title: $event })"
-          />
         </main>
 
         <template #bottom>
@@ -590,27 +536,23 @@ const sourceCount = computed(() => sourceNames().length)
             <template v-else-if="filesStatus.selectedCount > 0">
               <span class="action-bar-info">{{ filesStatus.selectedCount }} selected</span>
               <div class="action-bar-actions">
-                <button type="button" class="btn flat" @click="callFilesAction('copySelected')">
+                <button type="button" class="btn flat" aria-label="Copy" data-tooltip="Copy" @click="callFilesAction('copySelected')">
                   <AppIcon name="document-new" />
                   <span class="hidden-mobile">Copy</span>
                 </button>
-                <button type="button" class="btn flat" @click="callFilesAction('moveSelected')">
+                <button type="button" class="btn flat" aria-label="Move" data-tooltip="Move" @click="callFilesAction('moveSelected')">
                   <AppIcon name="go-next" />
                   <span class="hidden-mobile">Move</span>
                 </button>
-                <button v-if="filesStatus.canRename" type="button" class="btn flat" @click="callFilesAction('renameSelected')">
+                <button v-if="filesStatus.canRename" type="button" class="btn flat" aria-label="Rename" data-tooltip="Rename" @click="callFilesAction('renameSelected')">
                   <AppIcon name="document-save" />
                   <span class="hidden-mobile">Rename</span>
                 </button>
-                <button type="button" class="btn flat" @click="callFilesAction('downloadSelected')">
+                <button type="button" class="btn flat" aria-label="Download" data-tooltip="Download" @click="callFilesAction('downloadSelected')">
                   <AppIcon name="document-save" />
                   <span class="hidden-mobile">Download</span>
                 </button>
-                <button type="button" class="btn flat" @click="callFilesAction('shareSelected')">
-                  <AppIcon name="document-send" />
-                  <span class="hidden-mobile">Share</span>
-                </button>
-                <button type="button" class="btn flat destructive" @click="callFilesAction('deleteSelected')">
+                <button type="button" class="btn flat destructive" aria-label="Delete" data-tooltip="Delete" @click="callFilesAction('deleteSelected')">
                   <AppIcon name="edit-delete" />
                   <span class="hidden-mobile">Delete</span>
                 </button>
@@ -636,15 +578,6 @@ const sourceCount = computed(() => sourceNames().length)
                   aria-label="Upload Files"
                   data-tooltip="Upload Files"
                   @click="callFilesAction('upload')"
-                >
-                  <AppIcon name="list-add" />
-                </button>
-                <button
-                  type="button"
-                  class="icon-button small hidden-mobile"
-                  aria-label="Share Current Folder"
-                  data-tooltip="Share Current Folder"
-                  @click="callFilesAction('shareSelected')"
                 >
                   <AppIcon name="document-send" />
                 </button>

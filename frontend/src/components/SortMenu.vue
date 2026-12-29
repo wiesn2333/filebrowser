@@ -9,7 +9,7 @@ const props = defineProps({
   viewMode: { type: String, default: 'list' },
 })
 
-const emit = defineEmits(['sort', 'columns', 'update:viewMode'])
+const emit = defineEmits(['sort', 'update:viewMode'])
 
 const open = ref(false)
 const rootEl = ref(null)
@@ -45,11 +45,6 @@ function chooseSort(option) {
 
 function toggleView() {
   emit('update:viewMode', props.viewMode === 'list' ? 'grid' : 'list')
-}
-
-function columns() {
-  emit('columns')
-  close()
 }
 
 function onDocumentPointerDown(event) {
@@ -122,10 +117,6 @@ onBeforeUnmount(() => {
         <span>{{ option.label }}</span>
       </button>
 
-      <div class="menu-separator" role="separator" />
-      <button type="button" class="menu-item" role="menuitem" @click="columns">
-        <span>Visible Columns…</span>
-      </button>
     </div>
   </div>
 </template>

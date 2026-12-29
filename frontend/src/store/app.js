@@ -86,7 +86,7 @@ export async function loginUser(username, password) {
 }
 
 export async function logoutUser() {
-  await api.logout()
+  const result = await api.logout()
   appState.user = null
   appState.sources = {}
   appState.sourcesLoaded = false
@@ -95,6 +95,7 @@ export async function logoutUser() {
   appState.currentTitle = ''
   appState.currentIsFile = false
   appState.currentItem = null
+  return result
 }
 
 export function setCurrentLocation({ source, path, title, isFile = false, item = null }) {

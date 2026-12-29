@@ -5,11 +5,17 @@ import AppIcon from '../components/AppIcon.vue'
 import BoxedList from '../components/BoxedList.vue'
 import { loginUser } from '../store/app.js'
 import { showToast } from '../composables/useToasts.js'
+import { globalVars, apiPath } from '../config.js'
 
 const route = useRoute()
 const router = useRouter()
 
-const appIconUrl = `${import.meta.env.BASE_URL}app-icon.svg`
+const appIconUrl = globalVars.loginIcon || `${globalVars.baseURL}app-icon.svg`
+const appName = globalVars.name || 'FileBrowser'
+const passwordAvailable = globalVars.passwordAvailable !== false || Boolean(globalVars.ldapAvailable)
+const oidcRedirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+const oidcLoginUrl = `${apiPath('auth/oidc/login')}${oidcRedirect ? `?redirect=${encodeURIComponent(oidcRedirect)}` : ''}`
+const oidcAvailable = Boolean(globalVars.oidcAvailable)
 const username = ref('')
 const password = ref('')
 const showPassword = ref(false)
@@ -47,7 +53,7 @@ async function submit() {
     <div class="login-card">
       <div class="login-brand">
         <img :src="appIconUrl" alt="" width="96" height="96" />
-        <h1 class="title-2">FileBrowser</h1>
+        <h1 class="title-2">{{ appName }}</h1>
       </div>
 
       <p v-if="error" class="login-error" role="alert">
@@ -55,7 +61,7 @@ async function submit() {
         <span>{{ error }}</span>
       </p>
 
-      <form class="login-form" @submit.prevent="submit">
+      <form v-if="passwordAvailable" class="login-form" @submit.prevent="submit">
         <BoxedList>
           <label class="field-row">
             <span class="field-label">Username</span>
@@ -96,9 +102,16 @@ async function submit() {
         </BoxedList>
 
         <button type="submit" class="btn pill suggested" :disabled="busy">
-          {{ busy ? 'Signing In…' : 'Sign In' }}
+          {{ busy ? 'Signing In…' : (globalVars.loginButtonText || 'Sign In') }}
         </button>
       </form>
+      <a
+        v-if="oidcAvailable"
+        class="btn pill"
+        :href="oidcLoginUrl"
+      >
+        {{ globalVars.oidcLoginButtonText || 'OpenID Connect' }}
+      </a>
     </div>
   </div>
 </template>

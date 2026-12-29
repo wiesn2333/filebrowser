@@ -520,6 +520,7 @@ func staticAssetHandler(w http.ResponseWriter, r *http.Request) {
 	// Serve uncompressed version
 	fileContents, err = fs.ReadFile(assetFs, assetPath)
 	if err != nil {
+		w.Header().Set("Cache-Control", "no-store")
 		http.NotFound(w, r)
 		return
 	}

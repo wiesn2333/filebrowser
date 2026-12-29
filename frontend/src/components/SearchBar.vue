@@ -6,7 +6,7 @@ const props = defineProps({
   modelValue: { type: String, default: '' },
 })
 
-const emit = defineEmits(['update:modelValue', 'close', 'filter'])
+const emit = defineEmits(['update:modelValue', 'close'])
 
 const inputEl = ref(null)
 
@@ -26,8 +26,8 @@ defineExpose({ focus })
         ref="inputEl"
         type="search"
         :value="modelValue"
-        placeholder="Search current folder"
-        aria-label="Search current folder"
+        placeholder="Search files…"
+        aria-label="Search files"
         autocomplete="off"
         @input="emit('update:modelValue', $event.target.value)"
         @keydown.esc.stop.prevent="emit('close')"
@@ -41,15 +41,6 @@ defineExpose({ focus })
         @click="emit('update:modelValue')"
       >
         <AppIcon name="close" :size="14" />
-      </button>
-      <button
-        type="button"
-        class="icon-button small search-inline-button"
-        aria-label="Search Filters"
-        data-tooltip="Search Filters"
-        @click="emit('filter')"
-      >
-        <AppIcon name="view-filter" :size="15" />
       </button>
     </div>
   </div>

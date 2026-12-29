@@ -34,6 +34,7 @@ import list from '../icons/list.svg'
 import mediaPlaybackStart from '../icons/media-playback-start.svg'
 import listAdd from '../icons/list-add.svg'
 import listRemove from '../icons/list-remove.svg'
+import mailSend from '../icons/mail-send.svg'
 import menu from '../icons/menu.svg'
 import networkServer from '../icons/network-server.svg'
 import next from '../icons/next.svg'
@@ -101,6 +102,7 @@ const ICONS = {
   'list-add': listAdd,
   'list-remove': listRemove,
   'media-playback-start': mediaPlaybackStart,
+  'mail-send': mailSend,
   menu,
   'network-server': networkServer,
   next,
