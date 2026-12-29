@@ -1,3 +1,5 @@
+import { t, currentLocale, toStandardLocale } from '../i18n/index.js'
+
 export function formatBytes(bytes) {
   const value = Number(bytes)
   if (!Number.isFinite(value) || value <= 0) return '0 B'
@@ -21,11 +23,11 @@ export function formatModified(value) {
   const minute = 60 * 1000
   const hour = 60 * minute
   const day = 24 * hour
-  if (diff >= 0 && diff < minute) return 'Just now'
-  if (diff >= 0 && diff < hour) return `${Math.floor(diff / minute)} min ago`
-  if (diff >= 0 && diff < day) return `${Math.floor(diff / hour)} h ago`
-  if (diff >= 0 && diff < 7 * day) return `${Math.floor(diff / day)} d ago`
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  if (diff >= 0 && diff < minute) return t('ui.justNow')
+  if (diff >= 0 && diff < hour) return t('ui.minutesAgo', { count: Math.floor(diff / minute) })
+  if (diff >= 0 && diff < day) return t('ui.hoursAgo', { count: Math.floor(diff / hour) })
+  if (diff >= 0 && diff < 7 * day) return t('ui.daysAgo', { count: Math.floor(diff / day) })
+  return date.toLocaleDateString(toStandardLocale(currentLocale()), { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 export function iconForItem(item) {

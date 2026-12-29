@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AdwDialog from './AdwDialog.vue'
 import AppIcon from './AppIcon.vue'
 import BoxedList from './BoxedList.vue'
@@ -12,12 +13,21 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:open'])
+const { t } = useI18n()
 
 const headingId = uid('about-heading')
 const appName = computed(() => globalVars.name || 'FileBrowser')
-const appVersion = computed(() => globalVars.version ? `Version ${globalVars.version}` : 'FileBrowser')
+const appVersion = computed(() => globalVars.version ? t('ui.version', { version: globalVars.version }) : 'FileBrowser')
 const dialogRef = ref(null)
-const iconUrl = computed(() => globalVars.loginIcon || `${globalVars.baseURL}app-icon.svg`)
+const iconFailed = ref(false)
+const cacheVersion = computed(() => encodeURIComponent(globalVars.version || '1'))
+const iconUrl = computed(() => {
+  const raw = `${globalVars.baseURL}app-icon.svg`
+  const sep = raw.includes('?') ? '&' : '?'
+  return iconFailed.value
+    ? `${globalVars.baseURL}public/static/favicon.svg?v=${cacheVersion.value}`
+    : `${raw}${sep}v=${cacheVersion.value}`
+})
 
 watch(
   () => props.open,
@@ -49,8 +59,7 @@ function cancel() {
         <button
           type="button"
           class="icon-button"
-          aria-label="Close"
-          data-tooltip="Close"
+          :aria-label="t('general.close')"
           @click="cancel"
         >
           <AppIcon name="close" />
@@ -59,12 +68,12 @@ function cancel() {
     </HeaderBar>
 
     <div class="about-body">
-      <img class="about-icon" :src="iconUrl" alt="" width="128" height="128" />
+      <img class="about-icon" :src="iconUrl" alt="" width="128" height="128" @error="iconFailed = true" />
       <div class="about-name">{{ appName }}</div>
       <div class="about-developer">{{ appName }}</div>
       <div class="about-version">{{ appVersion }}</div>
       <p class="about-comments">
-        A GNOME / Libadwaita style web interface for FileBrowser.
+        {{ t('ui.aboutComments') }}
       </p>
 
       <BoxedList class="about-links">
@@ -74,7 +83,7 @@ function cancel() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <span class="row-text"><span class="row-title">Website</span></span>
+          <span class="row-text"><span class="row-title">{{ t('ui.website') }}</span></span>
           <span class="row-suffix"><AppIcon name="next" /></span>
         </a>
         <a
@@ -83,13 +92,13 @@ function cancel() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <span class="row-text"><span class="row-title">Report an Issue</span></span>
+          <span class="row-text"><span class="row-title">{{ t('ui.reportIssue') }}</span></span>
           <span class="row-suffix"><AppIcon name="next" /></span>
         </a>
       </BoxedList>
 
       <p class="about-legal">
-        © 2026 FileBrowser contributors.
+        {{ t('ui.copyright') }}
       </p>
     </div>
   </AdwDialog>

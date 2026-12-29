@@ -1,4 +1,5 @@
 <script setup>
+import { useI18n } from 'vue-i18n'
 import ViewSwitcher from './ViewSwitcher.vue'
 
 defineProps({
@@ -7,6 +8,7 @@ defineProps({
 })
 
 defineEmits(['update:modelValue'])
+const { t } = useI18n()
 </script>
 
 <template>
@@ -15,7 +17,7 @@ defineEmits(['update:modelValue'])
       :views="views"
       :model-value="modelValue"
       :bar="true"
-      label="Views (bottom bar)"
+      :label="t('ui.viewsBottomBar')"
       @update:model-value="$emit('update:modelValue', $event)"
     />
   </div>

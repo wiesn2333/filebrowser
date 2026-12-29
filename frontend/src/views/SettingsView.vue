@@ -1,10 +1,19 @@
 <script setup>
 import { computed } from 'vue'
-import AppIcon from '../components/AppIcon.vue'
-import BoxedList from '../components/BoxedList.vue'
-import ComboRow from '../components/ComboRow.vue'
-import { ACCENTS, THEMES } from '../composables/useTheme.js'
-import { appState, isAdmin } from '../store/app.js'
+import { useI18n } from 'vue-i18n'
+import StatusPage from '../components/StatusPage.vue'
+import { appState } from '../store/app.js'
+import AppearanceSettings from './settings/AppearanceSettings.vue'
+import TransferSettings from './settings/TransferSettings.vue'
+import AccountSettings from './settings/AccountSettings.vue'
+import UsersSettings from './settings/UsersSettings.vue'
+import AccessSettings from './settings/AccessSettings.vue'
+import GroupsSettings from './settings/GroupsSettings.vue'
+import SharesSettings from './settings/SharesSettings.vue'
+import ApiSettings from './settings/ApiSettings.vue'
+import MediaSettings from './settings/MediaSettings.vue'
+import QuotasSettings from './settings/QuotasSettings.vue'
+import SystemSettings from './settings/SystemSettings.vue'
 
 const props = defineProps({
   category: { type: String, default: 'appearance' },
@@ -13,90 +22,139 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:theme', 'update:accent', 'toast', 'logout'])
+const { t } = useI18n()
 
-const themeOptions = THEMES.map((item) => ({ value: item.id, label: item.label }))
-const user = computed(() => appState.user || {})
-const userName = computed(() => user.value.username || 'Account')
-const userRole = computed(() => (isAdmin() ? 'Administrator' : 'User'))
-
-function logout() {
-  emit('logout')
+const categoryLabelKeys = {
+  appearance: 'ui.appearanceAndBehavior',
+  fileLoading: 'ui.uploadsAndDownloads',
+  account: 'ui.account',
+  users: 'general.users',
+  access: 'general.access',
+  groups: 'general.groups',
+  shares: 'ui.shares',
+  quotas: 'ui.folderQuotas',
+  media: 'general.media',
+  system: 'ui.system',
 }
+const categoryLabel = computed(() => {
+  const key = categoryLabelKeys[props.category]
+  if (key) return t(key)
+  if (props.category === 'api') return 'API'
+  return props.category
+})
+const ariaLabel = computed(() => t('ui.settingsAriaLabel', { name: categoryLabel.value }))
+const adminAccess = computed(() => Boolean(appState.user?.permissions?.admin))
+const shareAccess = computed(() => Boolean(appState.user?.permissions?.share))
+const apiAccess = computed(() => Boolean(appState.user?.permissions?.api))
 </script>
 
 <template>
-  <div class="prefs-page" id="main-view" role="tabpanel" :aria-label="`${category} Settings`">
-    <div class="prefs-clamp">
-      <template v-if="category === 'appearance'">
-        <section class="prefs-group" aria-labelledby="appearance-title">
-          <div class="prefs-group-header">
-            <h2 id="appearance-title" class="heading prefs-group-title">Appearance</h2>
-          </div>
-          <BoxedList>
-            <ComboRow
-              :model-value="theme"
-              :options="themeOptions"
-              title="Style"
-              subtitle="Choose a light or dark appearance"
-              @update:model-value="emit('update:theme', $event)"
-            />
-            <div class="row">
-              <span class="row-text">
-                <span class="row-title">Accent Color</span>
-                <span class="row-subtitle">Used for highlights and selected items</span>
-              </span>
-              <span class="row-suffix">
-                <span class="accent-picker" role="radiogroup" aria-label="Accent Color">
-                  <label
-                    v-for="item in ACCENTS"
-                    :key="item.id"
-                    class="accent-swatch"
-                    :style="{ '--swatch-color': item.color }"
-                    :title="item.label"
-                  >
-                    <input
-                      type="radio"
-                      name="accent-color"
-                      :value="item.id"
-                      :checked="accent === item.id"
-                      :aria-label="`${item.label} accent color`"
-                      @change="emit('update:accent', item.id)"
-                    />
-                  </label>
-                </span>
-              </span>
-            </div>
-          </BoxedList>
-        </section>
-      </template>
+  <AppearanceSettings
+    v-if="props.category === 'appearance'"
+    :theme="props.theme"
+    :accent="props.accent"
+    @update:theme="emit('update:theme', $event)"
+    @update:accent="emit('update:accent', $event)"
+    @toast="emit('toast', $event)"
+  />
 
-      <template v-else>
-        <section class="prefs-group" aria-labelledby="account-title">
-          <div class="prefs-group-header">
-            <h2 id="account-title" class="heading prefs-group-title">Account</h2>
-          </div>
-          <BoxedList>
-            <div class="row">
-              <span class="file-icon" style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center">
-                <AppIcon name="avatar-default" :size="22" />
-              </span>
-              <span class="row-text">
-                <span class="row-title">{{ userName }}</span>
-                <span class="row-subtitle">{{ userRole }}</span>
-              </span>
-            </div>
-            <div class="row">
-              <span class="row-text">
-                <span class="row-title">Sign Out</span>
-                <span class="row-subtitle">End the current session and return to the login screen</span>
-              </span>
-              <span class="row-suffix">
-                <button type="button" class="btn destructive" @click="logout">Sign Out</button>
-              </span>
-            </div>
-          </BoxedList>
-        </section>
-      </template>
+  <TransferSettings
+    v-else-if="props.category === 'fileLoading'"
+    @toast="emit('toast', $event)"
+  />
+
+  <AccountSettings
+    v-else-if="props.category === 'account'"
+    @toast="emit('toast', $event)"
+    @logout="emit('logout')"
+  />
+
+  <UsersSettings
+    v-else-if="props.category === 'users' && adminAccess"
+    @toast="emit('toast', $event)"
+  />
+  <div v-else-if="props.category === 'users'" class="prefs-page" id="main-view" role="tabpanel" :aria-label="ariaLabel">
+    <div class="status-wrapper">
+      <StatusPage icon="dialog-warning" :title="t('ui.administratorRequired')" :description="t('ui.adminRequiredManageUsers')" />
     </div>
   </div>
+
+  <AccessSettings
+    v-else-if="props.category === 'access' && adminAccess"
+    @toast="emit('toast', $event)"
+  />
+  <div v-else-if="props.category === 'access'" class="prefs-page" id="main-view" role="tabpanel" :aria-label="ariaLabel">
+    <div class="status-wrapper">
+      <StatusPage icon="dialog-warning" :title="t('ui.administratorRequired')" :description="t('ui.adminRequiredManageAccessRules')" />
+    </div>
+  </div>
+
+  <GroupsSettings
+    v-else-if="props.category === 'groups' && adminAccess"
+    @toast="emit('toast', $event)"
+  />
+  <div v-else-if="props.category === 'groups'" class="prefs-page" id="main-view" role="tabpanel" :aria-label="ariaLabel">
+    <div class="status-wrapper">
+      <StatusPage icon="dialog-warning" :title="t('ui.administratorRequired')" :description="t('ui.adminRequiredManageGroups')" />
+    </div>
+  </div>
+
+  <SharesSettings
+    v-else-if="props.category === 'shares' && shareAccess"
+    @toast="emit('toast', $event)"
+  />
+  <div v-else-if="props.category === 'shares'" class="prefs-page" id="main-view" role="tabpanel" :aria-label="ariaLabel">
+    <div class="status-wrapper">
+      <StatusPage icon="dialog-warning" :title="t('ui.sharePermissionRequired')" :description="t('ui.sharePermissionRequiredDescription')" />
+    </div>
+  </div>
+
+  <QuotasSettings
+    v-else-if="props.category === 'quotas' && adminAccess"
+    @toast="emit('toast', $event)"
+  />
+  <div v-else-if="props.category === 'quotas'" class="prefs-page" id="main-view" role="tabpanel" :aria-label="ariaLabel">
+    <div class="status-wrapper">
+      <StatusPage icon="dialog-warning" :title="t('ui.administratorRequired')" :description="t('ui.adminRequiredManageQuotas')" />
+    </div>
+  </div>
+
+  <ApiSettings
+    v-else-if="props.category === 'api' && apiAccess"
+    @toast="emit('toast', $event)"
+  />
+  <div v-else-if="props.category === 'api'" class="prefs-page" id="main-view" role="tabpanel" :aria-label="ariaLabel">
+    <div class="status-wrapper">
+      <StatusPage icon="dialog-warning" :title="t('ui.apiPermissionRequired')" :description="t('ui.apiPermissionRequiredDescription')" />
+    </div>
+  </div>
+
+  <MediaSettings
+    v-else-if="props.category === 'media' && adminAccess"
+    @toast="emit('toast', $event)"
+  />
+  <div v-else-if="props.category === 'media'" class="prefs-page" id="main-view" role="tabpanel" :aria-label="ariaLabel">
+    <div class="status-wrapper">
+      <StatusPage icon="dialog-warning" :title="t('ui.administratorRequired')" :description="t('ui.adminRequiredManageMedia')" />
+    </div>
+  </div>
+
+  <SystemSettings
+    v-else-if="props.category === 'system' && adminAccess"
+    @toast="emit('toast', $event)"
+  />
+  <div v-else-if="props.category === 'system'" class="prefs-page" id="main-view" role="tabpanel" :aria-label="ariaLabel">
+    <div class="status-wrapper">
+      <StatusPage icon="dialog-warning" :title="t('ui.administratorRequired')" :description="t('ui.adminRequiredManageSystem')" />
+    </div>
+  </div>
+
+  <AppearanceSettings
+    v-else
+    :theme="props.theme"
+    :accent="props.accent"
+    @update:theme="emit('update:theme', $event)"
+    @update:accent="emit('update:accent', $event)"
+    @toast="emit('toast', $event)"
+  />
 </template>

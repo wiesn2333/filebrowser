@@ -1,15 +1,18 @@
 <script setup>
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   views: { type: Array, required: true },
   modelValue: { type: String, required: true },
   bar: { type: Boolean, default: false },
-  label: { type: String, default: 'Views' },
+  label: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue'])
+const { t } = useI18n()
+const effectiveLabel = computed(() => props.label || t('ui.views'))
 
 const tabEls = ref([])
 
@@ -40,7 +43,7 @@ function onKeydown(event, index) {
     class="view-switcher"
     :class="{ 'view-switcher--bar': bar }"
     role="tablist"
-    :aria-label="label"
+    :aria-label="effectiveLabel"
   >
     <button
       v-for="(view, index) in views"

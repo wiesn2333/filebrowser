@@ -1,5 +1,6 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 import { uid } from '../utils/id.js'
 
@@ -7,23 +8,27 @@ const props = defineProps({
   sortKey: { type: String, default: 'name' },
   sortAsc: { type: Boolean, default: true },
   viewMode: { type: String, default: 'list' },
+  gallerySize: { type: Number, default: 5 },
 })
 
-const emit = defineEmits(['sort', 'update:viewMode'])
+const emit = defineEmits(['sort', 'update:viewMode', 'update:gallerySize'])
+const { t } = useI18n()
 
 const open = ref(false)
 const rootEl = ref(null)
 const buttonEl = ref(null)
 const menuId = uid('view-sort-menu')
 
-const sortOptions = [
-  { label: 'A–Z', key: 'name', asc: true },
-  { label: 'Z–A', key: 'name', asc: false },
-  { label: 'Last Modified', key: 'modified', asc: true },
-  { label: 'First Modified', key: 'modified', asc: false },
-  { label: 'Size', key: 'size', asc: false },
-  { label: 'Type', key: 'kind', asc: true },
-]
+const sortOptions = computed(() => [
+  { label: t('ui.sortNameAsc'), key: 'name', asc: true },
+  { label: t('ui.sortNameDesc'), key: 'name', asc: false },
+  { label: t('files.lastModified'), key: 'modified', asc: true },
+  { label: t('ui.firstModified'), key: 'modified', asc: false },
+  { label: t('general.size'), key: 'size', asc: false },
+  { label: t('general.type'), key: 'kind', asc: true },
+])
+
+const isListView = computed(() => props.viewMode === 'list' || props.viewMode === 'compact')
 
 function isSortActive(option) {
   return props.sortKey === option.key && props.sortAsc === option.asc
@@ -44,7 +49,11 @@ function chooseSort(option) {
 }
 
 function toggleView() {
-  emit('update:viewMode', props.viewMode === 'list' ? 'grid' : 'list')
+  emit('update:viewMode', isListView.value ? 'normal' : 'list')
+}
+
+function onSizeInput(event) {
+  emit('update:gallerySize', Number(event.target.value) || 5)
 }
 
 function onDocumentPointerDown(event) {
@@ -74,18 +83,16 @@ onBeforeUnmount(() => {
     <button
       type="button"
       class="icon-button split-main"
-      :aria-label="viewMode === 'list' ? 'Switch to Grid View' : 'Switch to List View'"
-      :data-tooltip="viewMode === 'list' ? 'Grid View' : 'List View'"
+      :aria-label="isListView ? t('ui.switchToGridView') : t('ui.switchToListView')"
       @click="toggleView"
     >
-      <AppIcon :name="viewMode === 'grid' ? 'view-grid' : 'view-list'" />
+      <AppIcon :name="isListView ? 'view-list' : 'view-grid'" />
     </button>
     <button
       ref="buttonEl"
       type="button"
       class="icon-button split-arrow"
-      aria-label="Sort Options"
-      data-tooltip="Sort Options"
+      :aria-label="t('ui.sortOptions')"
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
@@ -99,9 +106,27 @@ onBeforeUnmount(() => {
       :id="menuId"
       class="menu-popover sort-popover"
       role="menu"
-      aria-label="View and Sort Options"
+      :aria-label="t('ui.viewAndSortOptions')"
     >
-      <div class="sort-popover-title">Sort</div>
+      <div class="sort-popover-title">{{ t('general.size') }}</div>
+      <div class="view-size-control">
+        <AppIcon name="zoom-out" :size="16" />
+        <input
+          type="range"
+          class="view-size-slider"
+          min="1"
+          max="9"
+          step="1"
+          :value="gallerySize"
+          :aria-label="t('general.size')"
+          @input="onSizeInput"
+        />
+        <AppIcon name="zoom-in" :size="16" />
+      </div>
+
+      <div class="menu-separator" role="separator" />
+
+      <div class="sort-popover-title">{{ t('ui.sort') }}</div>
       <button
         v-for="option in sortOptions"
         :key="`${option.key}-${option.asc}`"

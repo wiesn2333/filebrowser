@@ -1,4 +1,5 @@
 <script setup>
+import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
@@ -11,6 +12,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue'])
+const { t } = useI18n()
 
 function clamp(value) {
   const n = Number(value)
@@ -43,8 +45,7 @@ function decrease() {
           type="button"
           class="icon-button small spin-step"
           :disabled="modelValue <= min"
-          :aria-label="`Decrease ${title}`"
-          :data-tooltip="`Decrease ${title}`"
+          :aria-label="t('ui.decreaseLabel', { title })"
           @click="decrease"
         >
           <AppIcon name="list-remove" :size="14" />
@@ -58,14 +59,12 @@ function decrease() {
           :step="step"
           :aria-label="title"
           @input="setValue($event.target.value)"
-          @change="setValue($event.target.value)"
-        />
+          @change="setValue($event.target.value)" spellcheck="false" />
         <button
           type="button"
           class="icon-button small spin-step"
           :disabled="modelValue >= max"
-          :aria-label="`Increase ${title}`"
-          :data-tooltip="`Increase ${title}`"
+          :aria-label="t('ui.increaseLabel', { title })"
           @click="increase"
         >
           <AppIcon name="list-add" :size="14" />

@@ -1,5 +1,6 @@
 import { appState, nextSessionId } from '../store/app.js'
 import { apiPath, globalVars } from '../config.js'
+import { t } from '../i18n/index.js'
 
 export class ApiError extends Error {
   constructor(message, status = 0) {
@@ -34,7 +35,7 @@ async function parseError(res) {
   } catch {
     // ignore
   }
-  if (!text) return res.statusText || `Request failed (${res.status})`
+  if (!text) return res.statusText || t('ui.requestFailed', { status: res.status })
   try {
     const data = JSON.parse(text)
     return data.message || data.error || text
@@ -67,13 +68,13 @@ export async function request(path, { params, method = 'GET', body, headers = {}
     res = await fetch(buildUrl(path, params), opts)
   } catch (err) {
     if (err?.name === 'AbortError') throw err
-    throw new ApiError('Failed to connect to the server', 0)
+    throw new ApiError(t('ui.failedToConnectToServer'), 0)
   }
 
   if (res.status === 401) {
     if (String(path) !== 'auth/login') appState.user = null
     const message = await parseError(res)
-    throw new ApiError(message || (String(path) === 'auth/login' ? 'Invalid credentials' : 'Session expired. Sign in again.'), 401)
+    throw new ApiError(message || (String(path) === 'auth/login' ? t('ui.invalidCredentials') : t('ui.sessionExpired')), 401)
   }
   if (!res.ok) {
     throw new ApiError(await parseError(res), res.status)
@@ -96,16 +97,202 @@ export function getApiUrl(path, params = {}) {
 
 // ---- Auth ---------------------------------------------------------------
 
-export async function login(username, password, otp = '') {
+export async function login(username, password, recaptcha = '', otp = '') {
+  if (!recaptcha) recaptcha = ''
+  if (!otp) otp = ''
+  if (!password) password = ''
   return request('auth/login', {
     method: 'POST',
-    params: { username },
+    params: { username, recaptcha },
     headers: {
       'X-Password': encodeURIComponent(password),
       'X-Secret': otp,
     },
     rawBody: true,
     body: '',
+  })
+}
+
+export async function signup(username, password, otp = '') {
+  const body = { username, password }
+  if (otp) body.otp = otp
+  return request('auth/signup', {
+    method: 'POST',
+    body,
+  })
+}
+
+export async function generateOTP(username, password) {
+  return request('auth/otp/generate', {
+    method: 'POST',
+    params: { username },
+    headers: {
+      'X-Password': encodeURIComponent(password || ''),
+    },
+  })
+}
+
+export async function verifyOTP(username, password, otp) {
+  return request('auth/otp/verify', {
+    method: 'POST',
+    params: { username },
+    headers: {
+      'X-Password': encodeURIComponent(password || ''),
+      'X-Secret': otp || '',
+    },
+  })
+}
+
+export async function changeRequiredPassword(username, currentPassword, newPassword, otp = '') {
+  return request('auth/password/change-required', {
+    method: 'POST',
+    params: { username },
+    headers: {
+      'X-Password': encodeURIComponent(currentPassword || ''),
+      'X-Secret': otp || '',
+    },
+    body: {
+      password: newPassword,
+      passwordConfirm: newPassword,
+    },
+  })
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer)
+  let binary = ''
+  for (const b of bytes) binary += String.fromCharCode(b)
+  return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
+}
+
+function base64ToArrayBuffer(base64url) {
+  let base64 = String(base64url).replace(/-/g, '+').replace(/_/g, '/')
+  while (base64.length % 4) base64 += '='
+  const binary = atob(base64)
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
+  return bytes.buffer
+}
+
+function preprocessPublicKeyOptions(options) {
+  const opts = { ...options }
+  if (typeof opts.challenge === 'string') opts.challenge = base64ToArrayBuffer(opts.challenge)
+  if (opts.user && typeof opts.user.id === 'string') {
+    opts.user = { ...opts.user, id: base64ToArrayBuffer(opts.user.id) }
+  }
+  if (Array.isArray(opts.allowCredentials)) {
+    opts.allowCredentials = opts.allowCredentials.map((c) => ({
+      ...c,
+      id: typeof c.id === 'string' ? base64ToArrayBuffer(c.id) : c.id,
+    }))
+  }
+  if (Array.isArray(opts.excludeCredentials)) {
+    opts.excludeCredentials = opts.excludeCredentials.map((c) => ({
+      ...c,
+      id: typeof c.id === 'string' ? base64ToArrayBuffer(c.id) : c.id,
+    }))
+  }
+  return opts
+}
+
+function formatCredentialResponse(cred) {
+  return {
+    id: cred.id,
+    rawId: arrayBufferToBase64(cred.rawId),
+    type: cred.type,
+    response: {
+      clientDataJSON: arrayBufferToBase64(cred.response.clientDataJSON),
+      authenticatorData: arrayBufferToBase64(cred.response.authenticatorData),
+      signature: arrayBufferToBase64(cred.response.signature),
+      userHandle: cred.response.userHandle ? arrayBufferToBase64(cred.response.userHandle) : null,
+    },
+  }
+}
+
+export async function beginPasskeyLogin(username, password) {
+  if (typeof navigator === 'undefined' || !navigator.credentials?.get) {
+    throw new ApiError(t('login.failedLogin'), 0)
+  }
+  const body = await request('auth/webauthn/begin-login', {
+    method: 'POST',
+    params: { username },
+    headers: {
+      'X-Password': encodeURIComponent(password || ''),
+    },
+  })
+  if (!body?.publicKey) throw new ApiError(t('login.failedLogin'), 500)
+  const credential = await navigator.credentials.get({ publicKey: preprocessPublicKeyOptions(body.publicKey) })
+  if (!credential) throw new ApiError(t('login.failedLogin'), 0)
+  const formatted = formatCredentialResponse(credential)
+  return request('auth/webauthn/finish-login', {
+    method: 'POST',
+    params: { session_id: body.sessionID },
+    body: formatted,
+  })
+}
+
+function formatAttestationResponse(cred) {
+  return {
+    id: cred.id,
+    rawId: arrayBufferToBase64(cred.rawId),
+    type: cred.type,
+    response: {
+      clientDataJSON: arrayBufferToBase64(cred.response.clientDataJSON),
+      attestationObject: arrayBufferToBase64(cred.response.attestationObject),
+      transports: typeof cred.response.getTransports === 'function' ? cred.response.getTransports() : [],
+    },
+  }
+}
+
+function passkeyUnsupportedError() {
+  const err = new Error('Passkeys are not supported by this browser or device')
+  err.name = 'NotSupportedError'
+  return err
+}
+
+function passkeyActorPasswordHeaders(actorPassword) {
+  if (actorPassword === undefined || actorPassword === null || actorPassword === '') {
+    return {}
+  }
+  return { 'X-Password': encodeURIComponent(actorPassword) }
+}
+
+export async function beginPasskeyRegistration({ name = 'Passkey', actorPassword } = {}) {
+  if (
+    typeof window === 'undefined' ||
+    typeof navigator === 'undefined' ||
+    !window.PublicKeyCredential ||
+    !navigator.credentials?.create
+  ) {
+    throw passkeyUnsupportedError()
+  }
+  const headers = passkeyActorPasswordHeaders(actorPassword)
+  const body = await request('auth/webauthn/begin-register', {
+    method: 'POST',
+    headers,
+  })
+  if (!body?.publicKey) throw new ApiError(t('profileSettings.passkeyAddFailed'), 500)
+  const credential = await navigator.credentials.create({
+    publicKey: preprocessPublicKeyOptions(body.publicKey),
+  })
+  if (!credential) {
+    const err = new Error('Passkey registration was cancelled')
+    err.name = 'NotAllowedError'
+    throw err
+  }
+  const formatted = formatAttestationResponse(credential)
+  return request('auth/webauthn/finish-register', {
+    method: 'POST',
+    params: { session_id: body.sessionID, name: name || 'Passkey' },
+    headers,
+    body: formatted,
+  })
+}
+
+export async function deletePasskeyCredential(credentialId, actorPassword) {
+  const headers = passkeyActorPasswordHeaders(actorPassword)
+  return request(`auth/webauthn/${encodeURIComponent(credentialId)}`, {
+    method: 'DELETE',
+    headers,
   })
 }
 
@@ -137,7 +324,7 @@ function normalizeSources(data) {
     const map = {}
     for (const entry of data) {
       if (!entry) continue
-      const name = entry.name || entry.source || entry.path || `Source ${Object.keys(map).length + 1}`
+      const name = entry.name || entry.source || entry.path || t('ui.sourceNumber', { number: Object.keys(map).length + 1 })
       map[name] = {
         name,
         ...entry,
@@ -221,7 +408,7 @@ function normalizeItem(raw, source, parent) {
 
 export function normalizeResource(data, source, path) {
   if (!data || typeof data !== 'object') {
-    throw new ApiError('Unexpected response from server', 500)
+    throw new ApiError(t('ui.unexpectedResponse'), 500)
   }
   if (data.type === 'directory') {
     const rawItems = Array.isArray(data.items)
@@ -274,35 +461,119 @@ export async function createFolder(source, parent, name) {
   })
 }
 
+export async function putResource(source, path, content = '') {
+  await request('resources', {
+    method: 'PUT',
+    params: { source, path },
+    rawBody: true,
+    body: content,
+  })
+}
+
+export async function createFile(source, parent, name, content = '') {
+  return putResource(source, joinPath(parent, name), content)
+}
+
+export function newUploadSessionId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16)
+    crypto.getRandomValues(bytes)
+    bytes[6] = (bytes[6] & 0x0f) | 0x40
+    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  }
+  return `upload-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
+
+function xhrErrorMessage(xhr) {
+  const fallback = xhr.statusText || t('ui.requestFailed', { status: xhr.status })
+  if (!xhr.responseText) return fallback
+  try {
+    const data = JSON.parse(xhr.responseText)
+    return data.message || data.error || fallback
+  } catch {
+    return xhr.responseText
+  }
+}
+
+/**
+ * Uploads bytes with XMLHttpRequest so chunk progress and abort are available.
+ * The returned promise has an `abort()` method that rejects with AbortError.
+ */
+export function uploadResource(source, targetPath, body, { overwrite = false, headers = {}, onProgress } = {}) {
+  let xhr = null
+  const params = { source, path: targetPath }
+  if (overwrite) params.override = 'true'
+  const url = buildUrl('resources', params)
+  const promise = new Promise((resolve, reject) => {
+    xhr = new XMLHttpRequest()
+    xhr.open('POST', url, true)
+    xhr.withCredentials = true
+    xhr.setRequestHeader('sessionId', appState.sessionId)
+    for (const [header, value] of Object.entries(headers)) {
+      if (value !== undefined && value !== null) xhr.setRequestHeader(header, String(value))
+    }
+    if (typeof onProgress === 'function') {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress(event.loaded / event.total)
+      }
+    }
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        let data = null
+        if (xhr.responseText) {
+          try {
+            data = JSON.parse(xhr.responseText)
+          } catch {
+            data = xhr.responseText
+          }
+        }
+        resolve(data)
+        return
+      }
+      const error = new ApiError(
+        xhr.status === 409 ? 'conflict' : xhrErrorMessage(xhr),
+        xhr.status,
+      )
+      reject(error)
+    }
+    xhr.onerror = () => reject(new ApiError(t('ui.failedToConnectToServer'), 0))
+    xhr.onabort = () => {
+      const error = new Error('Upload aborted')
+      error.name = 'AbortError'
+      reject(error)
+    }
+    xhr.send(body)
+  })
+  promise.abort = () => {
+    if (xhr && xhr.readyState !== XMLHttpRequest.DONE) xhr.abort()
+  }
+  return promise
+}
+
+export async function signalUploadPause(source, path) {
+  return request('resources/pause', {
+    method: 'POST',
+    params: { source, path },
+    rawBody: true,
+    body: '',
+  })
+}
+
 export async function uploadFile(source, dir, file, onProgress) {
   const target = joinPath(dir, file.name)
-  if (typeof XMLHttpRequest !== 'undefined' && onProgress) {
-    await new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest()
-      xhr.open('POST', `${buildUrl('resources', { source, path: target, override: 'true' })}`, true)
-      xhr.withCredentials = true
-      xhr.setRequestHeader('sessionId', appState.sessionId)
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
-      }
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) resolve()
-        else reject(new ApiError(xhr.responseText || xhr.statusText || 'Upload failed', xhr.status))
-      }
-      xhr.onerror = () => reject(new ApiError('Upload failed', 0))
-      xhr.send(file)
-    })
-  } else {
-    await request('resources', {
-      method: 'POST',
-      params: { source, path: target, override: 'true' },
-      body: file,
-      rawBody: true,
-      headers: {
-        'Content-Type': file.type || 'application/octet-stream',
-      },
-    })
-  }
+  await uploadResource(source, target, file, {
+    overwrite: true,
+    headers: {
+      'X-File-Upload-Session': newUploadSessionId(),
+      'X-File-Total-Size': String(file.size ?? 0),
+    },
+    onProgress: onProgress ? (fraction) => onProgress(Math.round(fraction * 100)) : undefined,
+  })
 }
 
 export async function deleteItems(items) {
@@ -411,11 +682,21 @@ export function triggerDownload(source, paths) {
 
 // ---- Search ------------------------------------------------------------
 
-export async function searchResources(query, sources, signal) {
+export async function searchResources(query, sources, options = {}) {
   const sourceList = Array.isArray(sources) ? sources : [sources]
+  const isSignal = typeof AbortSignal !== 'undefined' && options instanceof AbortSignal
+  const opts = isSignal ? { signal: options } : (options || {})
+  const params = {
+    query,
+    sources: sourceList.join(','),
+    olderThan: opts.olderThan,
+    newerThan: opts.newerThan,
+    useWildcard: opts.useWildcard ? 'true' : undefined,
+    scope: opts.scope,
+  }
   const data = await request('tools/search', {
-    params: { query, sources: sourceList.join(',') },
-    signal,
+    params,
+    signal: opts.signal,
   })
   const list = Array.isArray(data) ? data : (data?.items || data?.results || [])
   return list.map((raw) => normalizeItem(raw, raw.source || sourceList[0], '/'))

@@ -17,6 +17,10 @@ import documentNew from '../icons/document-new.svg'
 import documentOpen from '../icons/document-open.svg'
 import documentSave from '../icons/document-save.svg'
 import documentSend from '../icons/document-send.svg'
+import documentEdit from '../icons/document-edit.svg'
+import editCopy from '../icons/edit-copy.svg'
+import folderDownload from '../icons/folder-download.svg'
+import goJump from '../icons/go-jump.svg'
 import down from '../icons/down.svg'
 import driveHarddisk from '../icons/drive-harddisk.svg'
 import editDelete from '../icons/edit-delete.svg'
@@ -31,6 +35,7 @@ import imageXGeneric from '../icons/image-x-generic.svg'
 import info from '../icons/info.svg'
 import keyboard from '../icons/keyboard.svg'
 import list from '../icons/list.svg'
+import listDragHandle from '../icons/list-drag-handle.svg'
 import mediaPlaybackStart from '../icons/media-playback-start.svg'
 import listAdd from '../icons/list-add.svg'
 import listRemove from '../icons/list-remove.svg'
@@ -63,7 +68,10 @@ import viewReveal from '../icons/view-reveal.svg'
 import viewConceal from '../icons/view-conceal.svg'
 import viewFilter from '../icons/view-filter.svg'
 import viewList from '../icons/view-list.svg'
+import viewRefresh from '../icons/view-refresh.svg'
 import windowClose from '../icons/window-close.svg'
+import zoomIn from '../icons/zoom-in.svg'
+import zoomOut from '../icons/zoom-out.svg'
 
 // Real Adwaita symbolic icons (see icons/README.md); rendered as CSS masks
 // so they inherit currentColor like GTK symbolic icons.
@@ -85,6 +93,10 @@ const ICONS = {
   'document-open': documentOpen,
   'document-save': documentSave,
   'document-send': documentSend,
+  'document-edit': documentEdit,
+  'edit-copy': editCopy,
+  'folder-download': folderDownload,
+  'go-jump': goJump,
   down,
   'drive-harddisk': driveHarddisk,
   'edit-delete': editDelete,
@@ -99,6 +111,7 @@ const ICONS = {
   info,
   keyboard,
   list,
+  'list-drag-handle': listDragHandle,
   'list-add': listAdd,
   'list-remove': listRemove,
   'media-playback-start': mediaPlaybackStart,
@@ -132,7 +145,10 @@ const ICONS = {
   'view-conceal': viewConceal,
   'view-filter': viewFilter,
   'view-list': viewList,
+  'view-refresh': viewRefresh,
   'window-close': windowClose,
+  'zoom-in': zoomIn,
+  'zoom-out': zoomOut,
   'chevron-down': down,
   'chevron-right': next,
   palette: appearance,

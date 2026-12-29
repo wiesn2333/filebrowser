@@ -1,81 +1,99 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppIcon from '../components/AppIcon.vue'
 import BoxedList from '../components/BoxedList.vue'
-import ComboRow from '../components/ComboRow.vue'
-import SwitchRow from '../components/SwitchRow.vue'
-import SpinRow from '../components/SpinRow.vue'
+import SizeAnalyzer from './tools/SizeAnalyzer.vue'
+import DuplicateFinder from './tools/DuplicateFinder.vue'
+import AdvancedSearch from './tools/AdvancedSearch.vue'
+import FileWatcher from './tools/FileWatcher.vue'
+import ActivityViewer from './tools/ActivityViewer.vue'
+import MaterialIconPicker from './tools/MaterialIconPicker.vue'
+import { appState } from '../store/app.js'
 
 const props = defineProps({
   toolId: { type: String, default: '' },
 })
 
 const emit = defineEmits(['open-tool', 'toast'])
+const { t } = useI18n()
 
-const tools = [
+const tools = computed(() => [
   {
     id: 'sizeViewer',
-    name: 'Size Analyzer',
-    description: 'Find the largest files and folders in a source',
+    name: t('tools.sizeAnalyzer.name'),
+    description: t('tools.sizeAnalyzer.description'),
     icon: 'folder-saved-search',
   },
   {
     id: 'duplicateFinder',
-    name: 'Duplicate Finder',
-    description: 'Locate duplicate files and wasted space',
+    name: t('tools.duplicateFinder.name'),
+    description: t('tools.duplicateFinder.description'),
     icon: 'view-grid',
   },
   {
     id: 'advancedSearch',
-    name: 'Advanced Search',
-    description: 'Search with multiple terms, filters, and scopes',
+    name: t('tools.advancedSearch.name'),
+    description: t('tools.advancedSearch.description'),
     icon: 'system-search',
   },
   {
     id: 'fileWatcher',
-    name: 'File Watcher',
-    description: 'Watch a file for changes in real time',
+    name: t('tools.fileWatcher.name'),
+    description: t('tools.fileWatcher.description'),
     icon: 'utilities-terminal',
   },
   {
     id: 'activityViewer',
-    name: 'Activity Viewer',
-    description: 'Inspect recent file and user activity',
+    name: t('tools.activityViewer.name'),
+    description: t('tools.activityViewer.description'),
     icon: 'drive-harddisk',
   },
   {
     id: 'iconPicker',
-    name: 'Icon Picker',
-    description: 'Browse symbolic icons for sidebar links',
+    name: t('tools.materialIconPicker.name'),
+    description: t('tools.materialIconPicker.description'),
     icon: 'appearance',
   },
-]
+])
 
-const currentTool = computed(() => tools.find((tool) => tool.id === props.toolId))
-
-const targetPath = ref('Documents')
-const includeFolders = ref(true)
-const minSize = ref(100)
-const duplicateMin = ref(1)
-const watcherLines = ref(20)
-const interval = ref('5')
-const intervalOptions = [
-  { value: '1', label: '1 second' },
-  { value: '5', label: '5 seconds' },
-  { value: '10', label: '10 seconds' },
-  { value: '30', label: '30 seconds' },
-]
-
-function runTool() {
-  emit('toast', `${currentTool.value?.name || 'Tool'} is a placeholder in this prototype`)
+const toolComponents = {
+  sizeViewer: SizeAnalyzer,
+  duplicateFinder: DuplicateFinder,
+  advancedSearch: AdvancedSearch,
+  fileWatcher: FileWatcher,
+  activityViewer: ActivityViewer,
+  iconPicker: MaterialIconPicker,
 }
+
+const currentTool = computed(() => tools.value.find((tool) => tool.id === props.toolId))
+const currentComponent = computed(() => (currentTool.value ? toolComponents[currentTool.value.id] : null))
+
+function handleToast(message) {
+  emit('toast', message)
+}
+
+function clearTimers() {
+  // Child tools manage their own connections/timers on unmount.
+}
+
+watch(
+  () => props.toolId,
+  () => {
+    clearTimers()
+  },
+)
+
+onBeforeUnmount(() => {
+  clearTimers()
+})
 </script>
 
 <template>
   <div class="page tool-page">
     <div class="prefs-clamp">
       <template v-if="!currentTool">
-        <section class="prefs-group" aria-label="Available Tools">
+        <section class="prefs-group" :aria-label="t('ui.availableTools')">
           <BoxedList>
             <button
               v-for="tool in tools"
@@ -89,7 +107,6 @@ function runTool() {
               </span>
               <span class="row-text">
                 <span class="row-title">{{ tool.name }}</span>
-                <span class="row-subtitle">{{ tool.description }}</span>
               </span>
               <span class="row-suffix"><AppIcon name="go-next" /></span>
             </button>
@@ -97,84 +114,18 @@ function runTool() {
         </section>
       </template>
 
-      <template v-else>
-
-        <section class="prefs-group" aria-label="Tool Options">
-          <div class="prefs-group-header">
-            <h2 class="heading prefs-group-title">Options</h2>
-          </div>
-          <BoxedList>
-            <button type="button" class="row action-row" @click="emit('toast', 'Path picker dialog would open here')">
-              <span class="row-text">
-                <span class="row-title">Path</span>
-                <span class="row-subtitle">{{ targetPath }}</span>
-              </span>
-              <span class="row-suffix"><AppIcon name="go-next" /></span>
-            </button>
-
-            <template v-if="currentTool.id === 'sizeViewer'">
-              <SpinRow
-                v-model="minSize"
-                :min="0"
-                title="Larger Than"
-                subtitle="Minimum file size in kilobytes"
-              />
-              <SwitchRow v-model="includeFolders" title="Include Folders" subtitle="Show folder totals in the treemap" />
-            </template>
-
-            <template v-else-if="currentTool.id === 'fileWatcher'">
-              <ComboRow
-                v-model="interval"
-                :options="intervalOptions"
-                title="Interval"
-                subtitle="How often to check the file"
-              />
-              <SpinRow
-                v-model="watcherLines"
-                :min="1"
-                :max="100"
-                title="Lines"
-                subtitle="Number of recent lines to show"
-              />
-            </template>
-
-            <template v-else-if="currentTool.id === 'duplicateFinder'">
-              <SwitchRow v-model="includeFolders" title="Include Subfolders" subtitle="Scan nested directories" />
-              <SpinRow
-                v-model="duplicateMin"
-                :min="0"
-                title="Minimum Size"
-                subtitle="Minimum file size in kilobytes"
-              />
-            </template>
-
-            <template v-else>
-              <SwitchRow v-model="includeFolders" title="Include Subfolders" subtitle="Apply the tool to nested directories" />
-            </template>
-          </BoxedList>
-          <div class="tool-actions">
-            <button type="button" class="btn suggested" @click="runTool">
-              {{ currentTool.id === 'fileWatcher' ? 'Start Watching' : 'Run Tool' }}
-            </button>
-          </div>
-        </section>
-
-        <section class="prefs-group" aria-label="Tool Results">
-          <div class="prefs-group-header">
-            <h2 class="heading prefs-group-title">Results</h2>
-          </div>
-          <BoxedList>
-            <div class="row property">
-              <span class="row-text"><span class="row-title">Status</span></span>
-              <span class="row-subtitle">Not started</span>
-            </div>
-            <div class="row property">
-              <span class="row-text"><span class="row-title">Items Found</span></span>
-              <span class="row-subtitle numeric">0</span>
-            </div>
-          </BoxedList>
-        </section>
-      </template>
+      <component
+        :is="currentComponent"
+        v-else-if="currentComponent"
+        :key="currentTool.id"
+        @toast="handleToast"
+      />
     </div>
   </div>
 </template>
+
+<style scoped>
+.tool-page .prefs-clamp {
+  max-width: 860px;
+}
+</style>

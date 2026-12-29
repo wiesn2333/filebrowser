@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import * as api from '../api/client.js'
+import { setLocale, detectLocale, locales } from '../i18n/index.js'
 
 function generateSessionId() {
   return Math.random().toString(36).slice(2, 10)
@@ -58,9 +59,17 @@ export async function loadSources() {
   return appState.sources
 }
 
+function initialLocale(user) {
+  const candidate = user?.locale || (() => { try { return localStorage.getItem('userLocale') || '' } catch { return '' } })()
+  const id = candidate && locales[candidate] ? candidate : detectLocale()
+  void setLocale(id)
+  return id
+}
+
 export async function refreshSelf() {
   const user = await api.getSelf()
   appState.user = user
+  initialLocale(user)
   await loadSources()
   return user
 }

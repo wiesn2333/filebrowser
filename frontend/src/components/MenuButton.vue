@@ -1,15 +1,18 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 import { uid } from '../utils/id.js'
 
 const props = defineProps({
   sections: { type: Array, required: true },
-  buttonLabel: { type: String, default: 'Main Menu' },
+  buttonLabel: { type: String, default: '' },
   icon: { type: String, default: 'menu' },
 })
 
 const emit = defineEmits(['select'])
+const { t } = useI18n()
+const effectiveButtonLabel = computed(() => props.buttonLabel || t('ui.mainMenu'))
 
 const rootEl = ref(null)
 const buttonEl = ref(null)
@@ -100,8 +103,7 @@ defineExpose({ open: openMenu, close: closeMenu, isOpen: () => open.value })
       ref="buttonEl"
       type="button"
       class="icon-button"
-      :aria-label="buttonLabel"
-      :data-tooltip="buttonLabel"
+      :aria-label="effectiveButtonLabel"
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
@@ -117,7 +119,7 @@ defineExpose({ open: openMenu, close: closeMenu, isOpen: () => open.value })
       ref="menuEl"
       class="menu-popover"
       role="menu"
-      :aria-label="buttonLabel"
+      :aria-label="effectiveButtonLabel"
       @keydown="onMenuKeydown"
     >
       <template v-for="(section, sectionIndex) in indexedSections" :key="sectionIndex">

@@ -1,5 +1,6 @@
 <script setup>
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AdwDialog from './AdwDialog.vue'
 import { uid } from '../utils/id.js'
 
@@ -7,12 +8,15 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   heading: { type: String, required: true },
   body: { type: String, default: '' },
-  confirmLabel: { type: String, default: 'OK' },
-  cancelLabel: { type: String, default: 'Cancel' },
+  confirmLabel: { type: String, default: '' },
+  cancelLabel: { type: String, default: '' },
   destructive: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:open', 'confirm'])
+const { t } = useI18n()
+const effectiveConfirmLabel = computed(() => props.confirmLabel || t('general.ok'))
+const effectiveCancelLabel = computed(() => props.cancelLabel || t('general.cancel'))
 
 const headingId = uid('alert-heading')
 const dialogRef = ref(null)
@@ -56,7 +60,7 @@ function confirm() {
       <p v-if="body" class="body">{{ body }}</p>
       <div class="alert-actions">
         <button ref="cancelBtn" type="button" class="btn" @click="cancel">
-          {{ cancelLabel }}
+          {{ effectiveCancelLabel }}
         </button>
         <button
           type="button"
@@ -64,7 +68,7 @@ function confirm() {
           :class="destructive ? 'destructive' : 'suggested'"
           @click="confirm"
         >
-          {{ confirmLabel }}
+          {{ effectiveConfirmLabel }}
         </button>
       </div>
     </div>

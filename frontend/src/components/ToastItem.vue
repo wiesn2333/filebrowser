@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
@@ -7,6 +8,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['dismiss', 'action'])
+const { t } = useI18n()
 
 let timer = null
 let startedAt = 0
@@ -64,8 +66,7 @@ onBeforeUnmount(clear)
     <button
       type="button"
       class="icon-button small"
-      aria-label="Dismiss notification"
-      data-tooltip="Dismiss"
+      :aria-label="t('ui.dismissNotification')"
       @click="emit('dismiss', toast.id)"
     >
       <AppIcon name="close" :size="14" />

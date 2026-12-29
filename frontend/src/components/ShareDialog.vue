@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AdwDialog from './AdwDialog.vue'
 import HeaderBar from './HeaderBar.vue'
 import BoxedList from './BoxedList.vue'
@@ -13,6 +14,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:open', 'submit'])
+const { t } = useI18n()
 const headingId = uid('share-heading')
 const dialogRef = ref(null)
 const title = ref('')
@@ -26,7 +28,7 @@ watch(
   async (isOpen) => {
     await nextTick()
     if (isOpen) {
-      title.value = props.itemName ? `Share ${props.itemName}` : 'Share'
+      title.value = props.itemName ? t('ui.shareItemTitle', { name: props.itemName }) : t('general.share')
       password.value = ''
       allowModify.value = false
       allowDelete.value = false
@@ -59,30 +61,30 @@ function submit() {
   <AdwDialog ref="dialogRef" :labelledby="headingId" variant="default" @cancel="cancel">
     <HeaderBar>
       <template #start>
-        <button type="button" class="btn flat" @click="cancel">Cancel</button>
+        <button type="button" class="btn flat" @click="cancel">{{ t('general.cancel') }}</button>
       </template>
       <template #title>
-        <span :id="headingId">Share</span>
+        <span :id="headingId">{{ t('general.share') }}</span>
       </template>
       <template #end>
         <button type="button" class="btn suggested" :disabled="busy" @click="submit">
-          {{ busy ? 'Sharing…' : 'Share' }}
+          {{ busy ? t('ui.sharing') : t('general.share') }}
         </button>
       </template>
     </HeaderBar>
     <div class="share-dialog-body">
       <BoxedList>
         <label class="field-row">
-          <span class="field-label">Title</span>
-          <input v-model="title" class="entry" type="text" placeholder="Share title" aria-label="Share Title" />
+          <span class="field-label">{{ t('ui.title') }}</span>
+          <input v-model="title" class="entry" type="text" :placeholder="t('general.shareTitle')" :aria-label="t('general.shareTitle')" spellcheck="false" />
         </label>
         <label class="field-row">
-          <span class="field-label">Password (optional)</span>
-          <input v-model="password" class="entry" type="password" placeholder="Leave empty for no password" aria-label="Share Password" autocomplete="new-password" />
+          <span class="field-label">{{ t('ui.passwordOptional') }}</span>
+          <input v-model="password" class="entry" type="password" :placeholder="t('ui.passwordEmptyHint')" :aria-label="t('ui.sharePassword')" autocomplete="new-password" spellcheck="false" />
         </label>
-        <SwitchRow v-model="allowModify" title="Allow Modifying Files" />
-        <SwitchRow v-model="allowCreate" title="Allow Uploading Files" />
-        <SwitchRow v-model="allowDelete" title="Allow Deleting Files" />
+        <SwitchRow v-model="allowModify" :title="t('share.allowModify')" />
+        <SwitchRow v-model="allowCreate" :title="t('share.allowCreate')" />
+        <SwitchRow v-model="allowDelete" :title="t('share.allowDelete')" />
       </BoxedList>
     </div>
   </AdwDialog>

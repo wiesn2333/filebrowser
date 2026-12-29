@@ -1,5 +1,6 @@
 <script setup>
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AdwDialog from './AdwDialog.vue'
 import HeaderBar from './HeaderBar.vue'
 import AppIcon from './AppIcon.vue'
@@ -12,12 +13,15 @@ const props = defineProps({
   label: { type: String, default: '' },
   placeholder: { type: String, default: '' },
   initialValue: { type: String, default: '' },
-  confirmLabel: { type: String, default: 'OK' },
+  confirmLabel: { type: String, default: '' },
   destructive: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
+  inputType: { type: String, default: 'text' },
 })
 
 const emit = defineEmits(['update:open', 'submit'])
+const { t } = useI18n()
+const effectiveConfirmLabel = computed(() => props.confirmLabel || t('general.ok'))
 const headingId = uid('input-heading')
 const dialogRef = ref(null)
 const inputEl = ref(null)
@@ -54,7 +58,7 @@ function submit() {
   <AdwDialog ref="dialogRef" :labelledby="headingId" variant="small" @cancel="cancel">
     <HeaderBar>
       <template #start>
-        <button type="button" class="btn flat" @click="cancel">Cancel</button>
+        <button type="button" class="btn flat" @click="cancel">{{ t('general.cancel') }}</button>
       </template>
       <template #title>
         <span :id="headingId">{{ title }}</span>
@@ -67,7 +71,7 @@ function submit() {
           :disabled="busy"
           @click="submit"
         >
-          {{ confirmLabel }}
+          {{ effectiveConfirmLabel }}
         </button>
       </template>
     </HeaderBar>
@@ -79,11 +83,10 @@ function submit() {
             ref="inputEl"
             v-model="value"
             class="entry"
-            type="text"
+            :type="inputType"
             :placeholder="placeholder"
             :aria-label="label || title"
-            autocomplete="off"
-          />
+            autocomplete="off" spellcheck="false" />
         </label>
       </BoxedList>
     </form>
