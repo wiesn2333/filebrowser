@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
 import { uid } from '../utils/id.js'
+import { appState } from '../store/app.js'
 
 defineProps({
   userName: { type: String, required: true },
@@ -63,6 +64,7 @@ onBeforeUnmount(() => {
       @click="toggle"
     >
       <AppIcon name="avatar-default" />
+      <span v-if="appState.realtimeActive" class="realtime-status-dot" :aria-label="t('ui.realtime')" role="status"></span>
       <template v-if="!compact">
         <span class="sidebar-item-label">{{ userName }}</span>
         <AppIcon name="pan-down" :size="12" />

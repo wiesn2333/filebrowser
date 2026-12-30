@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Loop",
     "captionSize": "Caption size",
+
+    "speed": "Speed",
     "playbackMode": "Playback",
     "clearQueue": "Clear queue",
     "LoopSingle": "Loop single",
@@ -1658,6 +1660,9 @@
     "source": "Source",
     "chooseSourceFirst": "Choose a source first.",
     "filters": "Filters",
+    "halloweenTheme": "Halloween theme",
+    "systemShare": "Share via system",
+    "tableOfContents": "Table of Contents",
     "anyType": "Any type",
     "copiedItem": "Copied “{name}”",
     "administration": "Administration",

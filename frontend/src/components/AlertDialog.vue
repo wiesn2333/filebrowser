@@ -9,11 +9,13 @@ const props = defineProps({
   heading: { type: String, required: true },
   body: { type: String, default: '' },
   confirmLabel: { type: String, default: '' },
+  altLabel: { type: String, default: '' },
   cancelLabel: { type: String, default: '' },
   destructive: { type: Boolean, default: false },
+  hideCancel: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['update:open', 'confirm'])
+const emit = defineEmits(['update:open', 'confirm', 'alt'])
 const { t } = useI18n()
 const effectiveConfirmLabel = computed(() => props.confirmLabel || t('general.ok'))
 const effectiveCancelLabel = computed(() => props.cancelLabel || t('general.cancel'))
@@ -30,7 +32,7 @@ watch(
       dialogRef.value?.show()
       await nextTick()
       /* HIG: focus starts on the safe action, never on an irreversible one */
-      cancelBtn.value?.focus()
+      (cancelBtn.value || dialogRef.value?.el?.querySelector('.response-area .btn'))?.focus()
     } else {
       dialogRef.value?.close()
     }
@@ -46,6 +48,11 @@ function confirm() {
   emit('update:open', false)
   emit('confirm')
 }
+
+function alt() {
+  emit('update:open', false)
+  emit('alt')
+}
 </script>
 
 <template>
@@ -55,12 +62,15 @@ function confirm() {
     variant="alert"
     @cancel="cancel"
   >
-    <div class="alert-dialog">
+    <div class="message-area">
       <h2 :id="headingId" class="title-2">{{ heading }}</h2>
       <p v-if="body" class="body">{{ body }}</p>
-      <div class="alert-actions">
-        <button ref="cancelBtn" type="button" class="btn" @click="cancel">
+      <div class="response-area">
+        <button v-if="!hideCancel" ref="cancelBtn" type="button" class="btn" @click="cancel">
           {{ effectiveCancelLabel }}
+        </button>
+        <button v-if="altLabel" type="button" class="btn suggested" @click="alt">
+          {{ altLabel }}
         </button>
         <button
           type="button"

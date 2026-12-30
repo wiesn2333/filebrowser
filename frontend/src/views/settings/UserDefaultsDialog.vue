@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import AdwDialog from '../../components/AdwDialog.vue'
 import HeaderBar from '../../components/HeaderBar.vue'
 import BoxedList from '../../components/BoxedList.vue'
+import AdwDropdown from '../../components/AdwDropdown.vue'
 import SwitchRow from '../../components/SwitchRow.vue'
 import LoadingSpinner from '../../components/LoadingSpinner.vue'
 import { getUserDefaults, patchUserDefaults } from '../../api/admin.js'
@@ -27,10 +28,8 @@ const values = ref(emptyValues())
 const enforced = ref(emptyEnforced())
 
 const viewModeOptions = computed(() => [
-  { value: 'normal', label: t('ui.viewNormal') },
   { value: 'list', label: t('ui.viewList') },
-  { value: 'grid', label: t('ui.viewGrid') },
-  { value: 'compact', label: t('ui.viewCompact') },
+  { value: 'normal', label: t('ui.viewNormal') },
 ])
 
 const sections = computed(() => [
@@ -567,11 +566,12 @@ function enforceTitle(field) {
               />
               <div v-else-if="field.kind === 'select'" class="field-row">
                 <span class="field-label">{{ field.title }}</span>
-                <select class="entry" :value="stringValue(field)" @change="setValue(field, $event.target.value)">
-                  <option v-for="option in field.options" :key="option.value" :value="option.value">
-                    {{ option.label }}
-                  </option>
-                </select>
+                <AdwDropdown
+                  :model-value="stringValue(field)"
+                  :options="field.options || []"
+                  :aria-label="field.title"
+                  @update:model-value="setValue(field, $event)"
+                />
                 <span v-if="field.subtitle" class="row-subtitle">{{ field.subtitle }}</span>
               </div>
               <div v-else class="row">

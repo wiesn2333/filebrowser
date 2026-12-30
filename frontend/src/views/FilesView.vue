@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '../components/AppIcon.vue'
@@ -9,11 +9,14 @@ import ContextMenu from '../components/ContextMenu.vue'
 import FileIcon from '../components/FileIcon.vue'
 import InputDialog from '../components/InputDialog.vue'
 import DestinationPickerDialog from '../components/DestinationPickerDialog.vue'
+import UnarchiveDialog from '../components/UnarchiveDialog.vue'
 import ShareDialog from '../components/ShareDialog.vue'
 import SortMenu from '../components/SortMenu.vue'
 import StatusPage from '../components/StatusPage.vue'
 import UploadConflictDialog from '../components/UploadConflictDialog.vue'
 import UploadQueueDialog from '../components/UploadQueueDialog.vue'
+import SlideshowOverlay from '../components/SlideshowOverlay.vue'
+import InlineTextPreview from '../components/InlineTextPreview.vue'
 import PreviewView from './PreviewView.vue'
 import * as api from '../api/client.js'
 import { request } from '../api/client.js'
@@ -21,7 +24,9 @@ import { appState, sourceNames } from '../store/app.js'
 import { globalVars } from '../config.js'
 import { filesRoute } from '../router/index.js'
 import { showToast } from '../composables/useToasts.js'
-import { formatBytes, formatModified, isImageItem } from '../utils/format.js'
+import { formatBytes, formatModified, isAudioItem, isImageItem, isVideoItem } from '../utils/format.js'
+import { extractDroppedEntries } from '../utils/dragEntries.js'
+import { canNativeShare, nativeShareFile } from '../utils/nativeShare.js'
 
 const props = defineProps({
   query: { type: String, default: '' },
@@ -77,6 +82,15 @@ const quickDownloadEnabled = computed(() => Boolean(appState.user?.quickDownload
 const showCopyPathEnabled = computed(() => Boolean(appState.user?.showCopyPath))
 const showTypeColumn = computed(() => Boolean(appState.user?.showTypeColumn))
 const showCreationDateColumn = computed(() => Boolean(appState.user?.showCreationDateColumn))
+const hideFileExt = computed(() => Boolean(appState.user?.hideFileExt))
+const exactDateFormat = computed(() => Boolean(appState.user?.dateFormat))
+
+function displayFileName(item) {
+  const name = item?.name || ''
+  if (!hideFileExt.value || item?.isDir) return name
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? name.slice(0, dot) : name
+}
 
 const breadcrumbs = computed(() => {
   const crumbs = [{ name: sourceDisplayName.value, path: '/' }]
@@ -90,10 +104,12 @@ const breadcrumbs = computed(() => {
 
 const loading = ref(false)
 const error = ref(null)
+const filesHeaderScrolled = ref(false)
 const directory = ref(null)
 const items = ref([])
 const currentItem = ref(null)
 const previewSiblings = ref([])
+const slideshowOpen = ref(false)
 const selected = ref([])
 function normalizeViewMode(value) {
   const mode = String(value || '').toLowerCase()
@@ -186,6 +202,7 @@ const sharing = ref(false)
 const shareDialogOpen = ref(false)
 const shareTargets = ref([])
 const destinationState = reactive({ open: false, mode: 'copy' })
+const unarchiveState = reactive({ open: false, target: null })
 
 const contextMenu = reactive({ open: false, x: 0, y: 0, sections: [] })
 const contextTarget = ref(null)
@@ -231,6 +248,18 @@ const displayItems = computed(() => {
   const source = searchTerm.value ? searchResults.value : items.value
   return [...source].sort(compareItems)
 })
+
+const slideshowItems = computed(() => displayItems.value.filter((item) => !item.isDir && (isImageItem(item) || isVideoItem(item))))
+
+watch(
+  [slideshowItems, currentItem, () => route.query.slideshow],
+  ([items, current, querySlideshow]) => {
+    if (querySlideshow === '1' && !current && items.length && !slideshowOpen.value) {
+      slideshowOpen.value = true
+    }
+  },
+  { immediate: true },
+)
 
 const previewIndex = computed(() => {
   if (!currentItem.value) return 0
@@ -281,13 +310,119 @@ function listIconSize(item) {
   return listIconBase.value + (item?.isDir ? 2 : 0)
 }
 
+const OFFICE_PREVIEW_RE = /\.(docx?|xlsx?|pptx?|odt|ods|odp|odg|rtf|pdf)$/i
+const MODEL_PREVIEW_RE = /\.(glb|gltf|obj|fbx|stl|ply|dae|3mf|3ds|usdz|usd|usda|usdc|amf|vrml|wrl|vtk|vtp|pcd|xyz|vox|kmz)$/i
+
+function previewExtDisabled(item) {
+  const list = String(appState.user?.disablePreviewExt || '').trim().toLowerCase()
+  if (!list) return false
+  if (list === '*') return true
+  const name = String(item?.name || '')
+  const dot = name.lastIndexOf('.')
+  if (dot === -1) return false
+  const ext = name.slice(dot + 1).toLowerCase()
+  return list.split(/[\s,]+/).some((entry) => entry.replace(/^\./, '') === ext)
+}
+
 function showGalleryThumb(item) {
-  if (viewMode.value !== 'normal' || item.isDir || !isImageItem(item)) return false
-  return appState.user?.preview?.image !== false
+  if (viewMode.value !== 'normal' || searchTerm.value) return false
+  if (previewExtDisabled(item)) return false
+  const preview = appState.user?.preview || {}
+  if (item.isDir) return preview.folder !== false && Boolean(item.hasPreview)
+  if (isImageItem(item)) return preview.image !== false
+  if (isVideoItem(item)) return preview.video !== false && Boolean(item.hasPreview)
+  if (isAudioItem(item)) return preview.audio !== false && Boolean(item.hasPreview)
+  if (OFFICE_PREVIEW_RE.test(String(item.name || ''))) return preview.office !== false && Boolean(item.hasPreview)
+  if (MODEL_PREVIEW_RE.test(String(item.name || ''))) return preview.models !== false && Boolean(item.hasPreview)
+  return false
+}
+
+const TEXT_PREVIEW_RE = /\.(txt|md|markdown|json|ya?ml|xml|csv|tsv|log|ini|conf|js|mjs|cjs|ts|tsx|jsx|css|scss|html?|xhtml|sh|bash|py|go|rs|c|cpp|h|java|sql|toml)$/i
+
+function showTextThumb(item) {
+  if (viewMode.value !== 'normal' || searchTerm.value || item.isDir) return false
+  if (previewExtDisabled(item)) return false
+  if ((appState.user?.preview || {}).office === false) return false
+  if (Number(item.size) > 64 * 1024) return false
+  if (!TEXT_PREVIEW_RE.test(String(item.name || ''))) return false
+  return !showGalleryThumb(item)
+}
+
+const hoverPreview = reactive({ open: false, item: null, x: 0, y: 0 })
+const hoverFrame = ref(0)
+let hoverPreviewTimer = null
+let hoverFrameTimer = null
+
+function hoverPreviewAllowed(item) {
+  if (viewMode.value !== 'normal' || searchTerm.value) return false
+  if ((appState.user?.preview || {}).popup === false) return false
+  return showGalleryThumb(item)
+}
+
+function hoverShouldAnimate(item) {
+  if (!hoverPreviewAllowed(item)) return false
+  if (item.isDir) return true
+  if (isVideoItem(item)) return appState.user?.preview?.motionVideoPreview === true
+  return false
+}
+
+function stopHoverFrames() {
+  if (hoverFrameTimer) clearInterval(hoverFrameTimer)
+  hoverFrameTimer = null
+}
+
+function startHoverFrames(item) {
+  stopHoverFrames()
+  if (!hoverShouldAnimate(item)) return
+  const frames = item.isDir ? [0, 33, 66, 100] : [0, 20, 40, 60, 80]
+  let frameIndex = 0
+  hoverFrame.value = frames[0]
+  hoverFrameTimer = setInterval(() => {
+    frameIndex = (frameIndex + 1) % frames.length
+    hoverFrame.value = frames[frameIndex]
+  }, 1200)
+}
+
+function hoverPreviewUrl(item) {
+  const source = item.source || currentSource.value
+  const percentage = hoverShouldAnimate(item) ? hoverFrame.value : null
+  return api.getPreviewUrl(source, item.path, item.modified, 'xlarge', percentage)
+}
+
+function scheduleHoverPreview(item, event) {
+  cancelHoverPreview()
+  if (!hoverPreviewAllowed(item)) return
+  const target = event.currentTarget
+  hoverPreviewTimer = setTimeout(() => {
+    hoverPreviewTimer = null
+    const rect = target?.getBoundingClientRect?.()
+    if (!rect) return
+    const width = Math.min(260, window.innerWidth * 0.42)
+    let x = rect.right + 10
+    if (x + width > window.innerWidth - 8) x = rect.left - width - 10
+    x = Math.max(8, x)
+    const y = Math.max(8, Math.min(rect.top, window.innerHeight - 300))
+    Object.assign(hoverPreview, { open: true, item, x, y })
+    startHoverFrames(item)
+  }, 550)
+}
+
+function cancelHoverPreview() {
+  if (hoverPreviewTimer) clearTimeout(hoverPreviewTimer)
+  hoverPreviewTimer = null
+  stopHoverFrames()
+  hoverPreview.open = false
+  hoverPreview.item = null
 }
 
 function itemThumbUrl(item) {
   const source = item.source || currentSource.value
+  if (item.hasPreview && !isImageItem(item)) {
+    return api.getPreviewUrl(source, item.path, item.modified)
+  }
+  if (item.hasPreview && isImageItem(item)) {
+    return api.getPreviewUrl(source, item.path, item.modified)
+  }
   return api.getItemViewUrl({ ...item, source })
 }
 
@@ -358,11 +493,18 @@ function closeContextMenu() {
   contextMenuTrigger.value = null
 }
 
+function templateActions() {
+  const list = Array.isArray(appState.user?.newFileTemplate) ? appState.user.newFileTemplate.filter(Boolean) : []
+  return list.map((name) => ({ action: `new-file-template:${name}`, label: `${t('prompts.newFile')}: ${name}`, icon: 'document-new', disabled: !canModify.value }))
+}
+
 function blankContextSections() {
   return [[
     { action: 'new-file', label: t('prompts.newFile'), icon: 'document-new', disabled: !canModify.value },
     { action: 'new-folder', label: t('ui.newFolderMenu'), icon: 'folder-new', disabled: !canCreate.value },
     { action: 'upload', label: t('ui.uploadFilesMenu'), icon: 'document-new', disabled: !canCreate.value },
+    ...templateActions(),
+    ...(appState.user?.showSelectMultiple ? [{ action: 'select-multiple', label: t('buttons.selectMultiple'), icon: 'check', disabled: !displayItems.value.length }] : []),
   ]]
 }
 
@@ -375,9 +517,13 @@ function itemContextSections(item) {
     { action: 'open', label: t('ui.open'), icon: 'document-open', disabled: !single },
     { action: 'download', label: t('general.download'), icon: 'folder-download' },
     { action: 'new-file', label: t('prompts.newFile'), icon: 'document-new', disabled: !canModify.value },
+    ...templateActions(),
   ]
   if (showCopyPathEnabled.value) {
     firstGroup.push({ action: 'copy-path', label: t('buttons.copyPath'), icon: 'edit-copy', disabled: !single })
+  }
+  if (single && canNativeShare()) {
+    firstGroup.push({ action: 'native-share', label: t('ui.systemShare'), icon: 'mail-send' })
   }
   return [
     firstGroup,
@@ -428,6 +574,20 @@ function handleScrollContextMenu(event) {
 }
 
 function handleContextSelect(action) {
+  if (String(action).startsWith('new-file-template:')) {
+    const name = String(action).slice('new-file-template:'.length).trim()
+    if (!name || !canModify.value || name.includes('/') || name.includes('\\')) return
+    const existing = (directory.value?.items || items.value || []).some((item) => item.name === name)
+    if (existing) {
+      showToast({ title: t('prompts.renameMessageConflict', { filename: name }) })
+      return
+    }
+    api.createFile(currentSource.value, currentPath.value, name, '').then(async () => {
+      showToast({ title: t('prompts.newFileSuccess') })
+      await load()
+    }).catch((err) => showToast({ title: err?.message || t('prompts.operationFailed') }))
+    return
+  }
   switch (action) {
     case 'open':
       if (selected.value.length === 1) activate(selected.value[0])
@@ -455,6 +615,9 @@ function handleContextSelect(action) {
     case 'rename':
       renameSelected()
       break
+    case 'native-share':
+      void nativeShareSelected()
+      break
     case 'share':
       shareSelected()
       break
@@ -466,6 +629,9 @@ function handleContextSelect(action) {
       break
     case 'unarchive':
       unarchiveSelected()
+      break
+    case 'select-multiple':
+      selected.value = [...displayItems.value]
       break
     case 'delete':
       deleteSelected()
@@ -613,13 +779,29 @@ function unarchiveSelected() {
   if (selected.value.length !== 1) return
   const item = selected.value[0]
   if (!isArchiveItem(item)) return
-  openInput('unarchive', {
-    title: t('prompts.unarchive'),
-    label: t('ui.destinationFolder'),
-    placeholder: currentPath.value,
-    initialValue: currentPath.value,
-    confirmLabel: t('ui.extract'),
-  })
+  unarchiveState.target = item
+  unarchiveState.open = true
+}
+
+async function submitUnarchive({ destination, filenameEncoding, deleteAfter }) {
+  const target = unarchiveState.target
+  if (!target) return
+  try {
+    const body = {
+      fromSource: target.source || currentSource.value,
+      path: target.path,
+      destination,
+      deleteAfter: Boolean(deleteAfter),
+    }
+    if (filenameEncoding) body.filenameEncoding = filenameEncoding
+    await request('resources/unarchive', { method: 'POST', body })
+    showToast({ title: t('ui.extractedItem', { name: target.name }) })
+    unarchiveState.open = false
+    unarchiveState.target = null
+    await load()
+  } catch (err) {
+    showToast({ title: err?.message || t('prompts.operationFailed') })
+  }
 }
 
 // ---- Internal drag & drop ----------------------------------------------
@@ -910,6 +1092,14 @@ function scheduleSearch(term) {
   }, 250)
 }
 
+function onFileScroll(event) {
+  filesHeaderScrolled.value = (event.target?.scrollTop || 0) > 1
+}
+
+watch([currentSource, currentPath], () => {
+  filesHeaderScrolled.value = false
+})
+
 watch([currentSource, currentPath], load, { immediate: true })
 watch(
   () => appState.user?.viewMode,
@@ -974,6 +1164,7 @@ watch(
         ...uploadStatus,
         canCreate: canCreate.value,
         canModify: canModify.value,
+        canSlideshow: false,
       })
       return
     }
@@ -985,6 +1176,7 @@ watch(
       resultCount: searchTerm.value ? searchResults.value.length : null,
       selectedCount,
       canRename: selectedCount === 1,
+      canSlideshow: slideshowItems.value.length > 0,
       ...uploadStatus,
       canCreate: canCreate.value,
       canModify: canModify.value,
@@ -1287,7 +1479,11 @@ function enqueueUploadEntries(source, dir, entries) {
 }
 
 async function uploadFiles(fileList) {
-  const files = Array.from(fileList || []).filter((file) => file && typeof file.name === 'string')
+  const rawEntries = Array.from(fileList || [])
+  const entriesInput = rawEntries
+    .map((entry) => (entry && entry.file ? { file: entry.file, name: entry.name || entry.file.name } : { file: entry, name: entry?.name }))
+    .filter((entry) => entry.file && typeof entry.name === 'string')
+  const files = entriesInput.map((entry) => entry.file)
   if (!files.length || uploadDisposed) return
   if (!currentSource.value) {
     showToast({ title: t('ui.noSourcesForAccount') })
@@ -1311,14 +1507,14 @@ async function uploadFiles(fileList) {
     }
   }
 
-  const conflicting = files.filter((file) => existing.has(file.name))
-  let entries = files.map((file) => ({ file, name: file.name, overwrite: false }))
+  const conflicting = entriesInput.filter((entry) => existing.has(entry.name))
+  let entries = entriesInput.map((entry) => ({ file: entry.file, name: entry.name, overwrite: false }))
 
   if (conflicting.length) {
-    const choice = await requestUploadConflictChoice(conflicting.map((file) => file.name))
+    const choice = await requestUploadConflictChoice(conflicting.map((entry) => entry.name))
     if (choice === 'cancel') return
     if (choice === 'replace') {
-      const overwriteNames = new Set(conflicting.map((file) => file.name))
+      const overwriteNames = new Set(conflicting.map((entry) => entry.name))
       entries = entries.map((entry) => ({ ...entry, overwrite: overwriteNames.has(entry.name) }))
     } else if (choice === 'keep-both') {
       const reserved = new Set(existing)
@@ -1638,7 +1834,16 @@ function retryUploadById(id) {
 }
 
 function clearCompletedUploads() {
-  uploadQueue.value = uploadQueue.value.filter((item) => !['completed', 'error', 'cancelled'].includes(item.status))
+  const clearAll = Boolean(appState.user?.fileLoading?.clearAll)
+  if (clearAll) {
+    for (const item of uploadQueue.value) {
+      if (item.status === 'paused' || item.status === 'conflict') cancelUploadItem(item)
+    }
+  }
+  const removeStatuses = clearAll
+    ? ['completed', 'error', 'cancelled', 'paused', 'conflict']
+    : ['completed', 'error', 'cancelled']
+  uploadQueue.value = uploadQueue.value.filter((item) => !removeStatuses.includes(item.status))
   if (!uploadQueue.value.length && activeUploadCount.value === 0) resetUploadStats()
 }
 
@@ -1659,9 +1864,10 @@ function handleUploadChange(event) {
   void uploadFiles(files)
 }
 
-function handleDrop(event) {
+async function handleDrop(event) {
   if (hasInternalDrag(event)) return
-  void uploadFiles(Array.from(event.dataTransfer?.files || []))
+  const entries = await extractDroppedEntries(event.dataTransfer)
+  void uploadFiles(entries)
 }
 
 function downloadItem(item) {
@@ -1676,6 +1882,16 @@ function downloadSelected() {
 
 function clearSelection() {
   selected.value = []
+}
+
+async function nativeShareSelected() {
+  const item = selected.value[0] || contextTarget.value
+  if (!item) return
+  try {
+    await nativeShareFile(item, { source: item.source || currentSource.value })
+  } catch (err) {
+    showToast({ title: err?.message || t('ui.actionFailed') })
+  }
 }
 
 function shareSelected() {
@@ -1729,6 +1945,16 @@ async function submitShare(options) {
   }
 }
 
+function openSlideshow() {
+  if (currentItem.value) return false
+  if (!slideshowItems.value.length) {
+    showToast({ title: t('slideshow.empty') })
+    return true
+  }
+  slideshowOpen.value = true
+  return true
+}
+
 function stepFile(delta) {
   if (!previewSiblings.value.length) return
   const next = (previewIndex.value + delta + previewSiblings.value.length) % previewSiblings.value.length
@@ -1764,18 +1990,25 @@ defineExpose({
   togglePinSelected,
   clearSelection,
   stepFile,
+  openSlideshow,
   goParent,
   reload: load,
   setViewModeFamily,
   setViewMode,
 })
 
+onMounted(() => {
+  window.addEventListener('scroll', cancelHoverPreview, true)
+})
+
 onBeforeUnmount(() => {
+  window.removeEventListener('scroll', cancelHoverPreview, true)
   clearTimeout(searchTimer)
   clearTimeout(longPressTimer)
   clearTimeout(suppressClickTimer)
   fetchAbort?.abort()
   searchAbort?.abort()
+  cancelHoverPreview()
   void cancelAllUploads()
   uploadDisposed = true
   while (uploadConflictPromptQueue.length) uploadConflictPromptQueue.shift().resolve('cancel')
@@ -1791,6 +2024,7 @@ onBeforeUnmount(() => {
         :item="currentItem"
         :index="previewIndex"
         :total="previewSiblings.length"
+        :siblings="previewSiblings"
         @prev="stepFile(-1)"
         @next="stepFile(1)"
         @back="goParent"
@@ -1800,7 +2034,7 @@ onBeforeUnmount(() => {
     </template>
 
     <template v-else>
-      <div class="files-header" :class="{ 'is-scrolled': false }">
+      <div class="files-header" :class="{ 'is-scrolled': filesHeaderScrolled }">
         <div class="files-toolbar">
           <nav class="breadcrumbs" :aria-label="t('ui.folderPath')">
             <template v-for="(crumb, index) in breadcrumbs" :key="crumb.path">
@@ -1856,6 +2090,7 @@ onBeforeUnmount(() => {
 
       <div
         class="file-scroll"
+        @scroll.passive="onFileScroll"
         @dragover.prevent
         @drop.prevent="handleDrop"
         @contextmenu="handleScrollContextMenu"
@@ -1954,15 +2189,15 @@ onBeforeUnmount(() => {
                   <span class="row-title">
                     <span v-if="item.pinned" class="pinned-badge" :aria-label="t('general.pinned')">
                       <AppIcon name="star-filled" :size="13" />
-                    </span>{{ item.name }}
+                    </span>{{ displayFileName(item) }}
                   </span>
                   <span v-if="searchTerm && item.source" class="row-subtitle">{{ item.source }}{{ item.path }}</span>
                 </span>
                 <span class="file-meta">
                   <span class="size">{{ item.isDir ? t('general.folder') : formatBytes(item.size) }}</span>
-                  <span v-if="viewMode !== 'compact'" class="modified">{{ formatModified(item.modified) }}</span>
+                  <span v-if="viewMode !== 'compact'" class="modified">{{ formatModified(item.modified, exactDateFormat) }}</span>
                   <span v-if="showTypeColumn" class="file-meta-col type">{{ item.isDir ? t('general.folder') : (item.type || '—') }}</span>
-                  <span v-if="showCreationDateColumn" class="file-meta-col created">{{ formatModified(item.created) }}</span>
+                  <span v-if="showCreationDateColumn" class="file-meta-col created">{{ formatModified(item.created, exactDateFormat) }}</span>
                 </span>
                 <button
                   v-if="quickDownloadEnabled"
@@ -1985,7 +2220,7 @@ onBeforeUnmount(() => {
                   @click.stop="openItemMenuFromButton(item, $event)"
                   @pointerdown.stop
                 >
-                  <AppIcon name="open-menu" :size="16" />
+                  <AppIcon name="view-more-horizontal" :size="16" />
                 </button>
               </div>
             </template>
@@ -2023,6 +2258,8 @@ onBeforeUnmount(() => {
               @pointerup="cancelLongPress"
               @pointercancel="cancelLongPress"
               @pointermove="moveLongPress"
+              @mouseenter="scheduleHoverPreview(item, $event)"
+              @mouseleave="cancelHoverPreview"
             >
               <button
                 v-if="quickDownloadEnabled && !item.isDir"
@@ -2046,21 +2283,38 @@ onBeforeUnmount(() => {
                 @click.stop="openItemMenuFromButton(item, $event)"
                 @pointerdown.stop
               >
-                <AppIcon name="open-menu" :size="16" />
+                <AppIcon name="view-more-horizontal" :size="16" />
               </button>
               <span v-if="showGalleryThumb(item)" class="file-card-thumb-wrap">
                 <img class="file-card-thumb" :src="itemThumbUrl(item)" alt="" loading="lazy" draggable="false" />
+                <span v-if="item.isDir" class="file-card-folder-badge" aria-hidden="true">
+                  <AppIcon name="folder" :size="18" />
+                </span>
               </span>
+              <InlineTextPreview
+                v-else-if="showTextThumb(item)"
+                :key="`text:${item.path}:${item.modified || ''}`"
+                :item="item"
+                :source="item.source || currentSource"
+              />
               <span v-else class="file-icon" :class="{ folder: item.isDir }">
                 <FileIcon :item="item" :size="gridIconSize(item)" />
               </span>
-              <span class="file-card-name">{{ item.name }}</span>
+              <span class="file-card-name">{{ displayFileName(item) }}</span>
               <span v-if="viewMode !== 'icons'" class="file-card-meta">{{ item.isDir ? t('general.folder') : formatBytes(item.size) }}</span>
             </div>
           </template>
         </div>
       </div>
     </template>
+
+    <UnarchiveDialog
+      v-model:open="unarchiveState.open"
+      :item="unarchiveState.target"
+      :source="unarchiveState.target?.source || currentSource"
+      :initial-path="currentPath"
+      @submit="submitUnarchive"
+    />
 
     <DestinationPickerDialog
       v-model:open="destinationState.open"
@@ -2093,6 +2347,15 @@ onBeforeUnmount(() => {
       @confirm="confirmDelete"
     />
 
+    <SlideshowOverlay
+      v-if="slideshowOpen"
+      :items="slideshowItems"
+      :source="currentSource"
+      :folder-path="currentPath"
+      :start-name="typeof route.query.start === 'string' ? route.query.start : ''"
+      @close="slideshowOpen = false"
+    />
+
     <ShareDialog
       v-model:open="shareDialogOpen"
       :item-name="shareTargets.length === 1 ? shareTargets[0].name : t('ui.itemsLabel', { count: shareTargets.length })"
@@ -2103,6 +2366,7 @@ onBeforeUnmount(() => {
     <UploadQueueDialog
       v-model:open="uploadQueueOpen"
       :items="uploadQueue"
+      :clear-all="Boolean(appState.user?.fileLoading?.clearAll)"
       @pause="pauseUploadById"
       @resume="resumeUploadById"
       @cancel="cancelUploadById"
@@ -2119,6 +2383,16 @@ onBeforeUnmount(() => {
       :can-replace="canModify"
       @resolve="resolveUploadConflict"
     />
+
+    <div
+      v-if="hoverPreview.open && hoverPreview.item"
+      class="file-hover-preview"
+      :style="{ left: `${hoverPreview.x}px`, top: `${hoverPreview.y}px` }"
+      role="presentation"
+    >
+      <img :src="hoverPreviewUrl(hoverPreview.item)" alt="" draggable="false" />
+      <div class="file-hover-preview-name">{{ hoverPreview.item.name }}</div>
+    </div>
 
     <ContextMenu
       :open="contextMenu.open"

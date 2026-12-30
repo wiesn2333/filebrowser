@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoxedList from '../../components/BoxedList.vue'
+import AdwDropdown from '../../components/AdwDropdown.vue'
 import ComboRow from '../../components/ComboRow.vue'
 import SwitchRow from '../../components/SwitchRow.vue'
 import LoadingSpinner from '../../components/LoadingSpinner.vue'
@@ -187,8 +188,8 @@ function onNumberChange(path, event, { integer = false } = {}) {
   applyLeaf(path, value)
 }
 
-function onProfileBackendChange(profileId, event) {
-  applyLeaf(`transcode.profiles.${profileId}.encoderBackend`, event.target.value)
+function onProfileBackendChange(profileId, value) {
+  applyLeaf(`transcode.profiles.${profileId}.encoderBackend`, value)
 }
 
 const accelOptions = computed(() => {
@@ -473,16 +474,14 @@ onMounted(load)
               <span class="row-subtitle">{{ t('ui.defaultEncoderBackendDescription') }}</span>
             </span>
             <span class="row-suffix">
-              <select
-                class="entry settings-select-entry"
-                :value="media.transcode.encoderBackend"
+              <AdwDropdown
+                class="settings-select-dropdown"
+                :model-value="media.transcode.encoderBackend"
+                :options="backendOptions"
                 :disabled="isLocked('transcode.encoderBackend')"
-                @change="applyLeaf('transcode.encoderBackend', $event.target.value)"
-              >
-                <option v-for="option in backendOptions" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </option>
-              </select>
+                :aria-label="t('media.encoderBackend')"
+                @update:model-value="applyLeaf('transcode.encoderBackend', $event)"
+              />
             </span>
           </div>
         </BoxedList>
@@ -552,16 +551,14 @@ onMounted(load)
               <span class="row-subtitle">{{ t('ui.encoderBackendOverride') }}</span>
             </span>
             <span class="row-suffix">
-              <select
-                class="entry settings-select-entry"
-                :value="media.transcode.profiles[profile.id]?.encoderBackend || ''"
+              <AdwDropdown
+                class="settings-select-dropdown"
+                :model-value="media.transcode.profiles[profile.id]?.encoderBackend || ''"
+                :options="backendOptions"
                 :disabled="isLocked(`transcode.profiles.${profile.id}.encoderBackend`)"
-                @change="onProfileBackendChange(profile.id, $event)"
-              >
-                <option v-for="option in backendOptions" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </option>
-              </select>
+                :aria-label="t('media.encoderBackend')"
+                @update:model-value="onProfileBackendChange(profile.id, $event)"
+              />
             </span>
           </div>
         </BoxedList>

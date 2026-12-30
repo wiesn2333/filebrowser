@@ -6,6 +6,7 @@ import HeaderBar from '../../components/HeaderBar.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import AlertDialog from '../../components/AlertDialog.vue'
 import BoxedList from '../../components/BoxedList.vue'
+import AdwDropdown from '../../components/AdwDropdown.vue'
 import ComboRow from '../../components/ComboRow.vue'
 import LoadingSpinner from '../../components/LoadingSpinner.vue'
 import { appState, loadSources } from '../../store/app.js'
@@ -423,17 +424,17 @@ onMounted(async () => {
                 step="any" spellcheck="false" />
               <span class="row-subtitle">{{ t('ui.quotaLimitMbDescription') }}</span>
             </label>
-            <label class="field-row">
+            <div class="field-row">
               <span class="field-label">{{ t('ui.quotaMeter') }}</span>
-              <select v-model="form.meter" class="entry">
-                <option v-for="option in meterOptions" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </option>
-              </select>
+              <AdwDropdown
+                v-model="form.meter"
+                :options="meterOptions"
+                :aria-label="t('ui.quotaMeter')"
+              />
               <span class="row-subtitle">
                 {{ form.meter === 'accounted' ? t('quotas.meterAccountedHint') : t('quotas.meterIndexHint') }}
               </span>
-            </label>
+            </div>
           </BoxedList>
         </section>
       </div>

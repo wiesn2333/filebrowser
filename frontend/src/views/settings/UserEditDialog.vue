@@ -1,9 +1,11 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CheckButton from '../../components/CheckButton.vue'
 import AdwDialog from '../../components/AdwDialog.vue'
 import HeaderBar from '../../components/HeaderBar.vue'
 import BoxedList from '../../components/BoxedList.vue'
+import AdwDropdown from '../../components/AdwDropdown.vue'
 import SwitchRow from '../../components/SwitchRow.vue'
 import PasswordPrompt from './PasswordPrompt.vue'
 import { createUser, getGroupsWithMembers, getUserGroups, saveUserGroups, updateUser } from '../../api/admin.js'
@@ -45,6 +47,11 @@ const busy = ref(false)
 const error = ref('')
 
 const isEdit = computed(() => Boolean(props.user?.username))
+
+const meterOptions = computed(() => [
+  { value: 'index_scope', label: t('quotas.meterIndexScope') },
+  { value: 'accounted', label: t('quotas.meterAccounted') },
+])
 
 const loginMethods = computed(() => {
   const options = []
@@ -311,14 +318,14 @@ function onPasswordOpenChange(value) {
               :placeholder="t('general.username')"
               :disabled="isEdit" spellcheck="false" />
           </label>
-          <label class="field-row">
+          <div class="field-row">
             <span class="field-label">{{ t('settings.loginMethod') }}</span>
-            <select v-model="form.loginMethod" class="entry">
-              <option v-for="method in loginMethods" :key="method.value" :value="method.value">
-                {{ method.label }}
-              </option>
-            </select>
-          </label>
+            <AdwDropdown
+              v-model="form.loginMethod"
+              :options="loginMethods"
+              :aria-label="t('settings.loginMethod')"
+            />
+          </div>
           <label class="field-row">
             <span class="field-label">{{ isEdit ? t('ui.newPasswordOptional') : t('general.password') }}</span>
             <input
@@ -369,13 +376,12 @@ function onPasswordOpenChange(value) {
         <h3 class="settings-section-title">{{ t('ui.sourceScopes') }}</h3>
         <p v-if="!scopes.length" class="settings-muted">{{ t('ui.noSourcesForScopes') }}</p>
         <div v-for="scope in scopes" :key="scope.name" class="settings-scope-card">
-          <label class="settings-check-row settings-scope-header">
-            <input v-model="scope.enabled" type="checkbox" spellcheck="false" />
+          <CheckButton v-model="scope.enabled" class="settings-check-row settings-scope-header" row>
             <span class="row-text">
               <span class="row-title">{{ scope.name }}</span>
               <span class="row-subtitle">{{ scope.enabled ? t('ui.scopePathValue', { path: scope.scope || '/' }) : t('ui.noAccess') }}</span>
             </span>
-          </label>
+          </CheckButton>
           <div v-if="scope.enabled" class="settings-scope-body">
             <label class="field-row">
               <span class="field-label">{{ t('settings.scopePath') }}</span>
@@ -384,29 +390,28 @@ function onPasswordOpenChange(value) {
             <div class="settings-subsection">
               <span class="field-label">{{ t('ui.filePermissions') }}</span>
               <div class="settings-check-group">
-                <label class="settings-check-inline"><input v-model="scope.permissions.view" type="checkbox" spellcheck="false" /> {{ t('ui.view') }}</label>
-                <label class="settings-check-inline"><input v-model="scope.permissions.download" type="checkbox" spellcheck="false" /> {{ t('general.download') }}</label>
-                <label class="settings-check-inline"><input v-model="scope.permissions.modify" type="checkbox" spellcheck="false" /> {{ t('ui.modify') }}</label>
-                <label class="settings-check-inline"><input v-model="scope.permissions.create" type="checkbox" spellcheck="false" /> {{ t('general.create') }}</label>
-                <label class="settings-check-inline"><input v-model="scope.permissions.delete" type="checkbox" spellcheck="false" /> {{ t('general.delete') }}</label>
+                <CheckButton v-model="scope.permissions.view" class="settings-check-inline" :label="t('ui.view')" />
+                <CheckButton v-model="scope.permissions.download" class="settings-check-inline" :label="t('general.download')" />
+                <CheckButton v-model="scope.permissions.modify" class="settings-check-inline" :label="t('ui.modify')" />
+                <CheckButton v-model="scope.permissions.create" class="settings-check-inline" :label="t('general.create')" />
+                <CheckButton v-model="scope.permissions.delete" class="settings-check-inline" :label="t('general.delete')" />
               </div>
             </div>
             <div class="settings-subsection">
-              <label class="settings-check-inline">
-                <input v-model="scope.quotaEnabled" type="checkbox" spellcheck="false" /> {{ t('ui.storageLimit') }}
-              </label>
+              <CheckButton v-model="scope.quotaEnabled" class="settings-check-inline" :label="t('ui.storageLimit')" />
               <div v-if="scope.quotaEnabled" class="settings-inline-fields">
                 <label class="settings-inline-field">
                   <span class="field-label">{{ t('ui.limitMb') }}</span>
                   <input v-model.number="scope.limitMB" class="entry settings-number-entry" type="number" min="0.01" step="1" spellcheck="false" />
                 </label>
-                <label class="settings-inline-field">
+                <div class="settings-inline-field">
                   <span class="field-label">{{ t('ui.usageCounting') }}</span>
-                  <select v-model="scope.meter" class="entry">
-                    <option value="index_scope">{{ t('quotas.meterIndexScope') }}</option>
-                    <option value="accounted">{{ t('quotas.meterAccounted') }}</option>
-                  </select>
-                </label>
+                  <AdwDropdown
+                    v-model="scope.meter"
+                    :options="meterOptions"
+                    :aria-label="t('ui.usageCounting')"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -418,10 +423,16 @@ function onPasswordOpenChange(value) {
         <p v-if="groupsLoading" class="settings-muted">{{ t('ui.loadingGroups') }}</p>
         <p v-else-if="!allGroups.length" class="settings-muted">{{ t('ui.noGroupsDefined') }}</p>
         <BoxedList v-else>
-          <label v-for="group in allGroups" :key="group" class="settings-check-row">
-            <input v-model="selectedGroups" type="checkbox" :value="group" spellcheck="false" />
+          <CheckButton
+            v-for="group in allGroups"
+            :key="group"
+            v-model="selectedGroups"
+            :value="group"
+            class="settings-check-row"
+            row
+          >
             <span class="row-text"><span class="row-title">{{ group }}</span></span>
-          </label>
+          </CheckButton>
         </BoxedList>
       </section>
     </div>

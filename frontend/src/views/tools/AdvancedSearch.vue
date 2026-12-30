@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import CheckButton from '../../components/CheckButton.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import BoxedList from '../../components/BoxedList.vue'
 import ComboRow from '../../components/ComboRow.vue'
@@ -271,21 +272,20 @@ onBeforeUnmount(() => {
         </span>
       </div>
 
-      <label
+      <CheckButton
         v-for="option in sourceOptions"
         :key="option.value"
+        :model-value="selectedSources"
+        :value="option.value"
         class="row action-row source-check-row"
+        row
+        :aria-label="t('tools.advancedSearch.searchInSource', { source: option.label })"
+        @update:model-value="selectedSources = $event"
       >
-        <input
-          type="checkbox"
-          class="source-checkbox"
-          :checked="selectedSources.includes(option.value)"
-          :aria-label="t('tools.advancedSearch.searchInSource', { source: option.label })"
-          @change="toggleSource(option.value)" spellcheck="false" />
         <span class="row-text">
           <span class="row-title">{{ option.label }}</span>
         </span>
-      </label>
+      </CheckButton>
 
       <div class="field-row">
         <span class="field-label">{{ t('tools.advancedSearch.scopePath') }}</span>

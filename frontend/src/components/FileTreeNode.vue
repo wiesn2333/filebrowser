@@ -7,6 +7,7 @@ import FileIcon from './FileIcon.vue'
 import LoadingSpinner from './LoadingSpinner.vue'
 import { fetchResource } from '../api/client.js'
 import { filesRoute } from '../router/index.js'
+import { appState } from '../store/app.js'
 
 defineOptions({ name: 'FileTreeNode' })
 
@@ -17,7 +18,7 @@ const props = defineProps({
   depth: { type: Number, default: 0 },
 })
 
-const emit = defineEmits(['navigate'])
+const emit = defineEmits(['navigate', 'context'])
 const { t } = useI18n()
 const router = useRouter()
 
@@ -63,7 +64,8 @@ async function loadChildren() {
   try {
     const data = await fetchResource(props.source, props.node.path, { signal: abortController.signal })
     if (abortController.signal.aborted || requestId !== loadRequest) return
-    props.node.children = (data.items || []).map(createChildNode)
+    const showFiles = !appState.user?.hideFilesInTree
+    props.node.children = (data.items || []).filter((item) => showFiles || item.isDir).map(createChildNode)
     props.node.loaded = true
   } catch (err) {
     if (err?.name === 'AbortError' || abortController.signal.aborted || requestId !== loadRequest) return
@@ -111,6 +113,7 @@ onBeforeUnmount(() => {
       class="tree-node-row"
       :class="{ active: isActive }"
       :style="{ paddingInlineStart: `${depth * 14 + 4}px` }"
+      @contextmenu.prevent.stop="emit('context', node, $event)"
     >
       <button
         v-if="node.isDir"
@@ -146,9 +149,6 @@ onBeforeUnmount(() => {
         <span class="tree-error-text">{{ node.error }}</span>
         <button type="button" class="btn flat" @click="retryLoad">{{ t('general.retry') }}</button>
       </div>
-      <div v-else-if="node.loaded && node.children.length === 0" class="tree-status">
-        {{ t('files.lonely') }}
-      </div>
       <template v-else-if="node.children.length">
         <FileTreeNode
           v-for="child in node.children"
@@ -158,6 +158,7 @@ onBeforeUnmount(() => {
           :current-path="currentPath"
           :depth="depth + 1"
           @navigate="emit('navigate')"
+          @context="(child, event) => emit('context', child, $event)"
         />
       </template>
     </div>

@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Pętla",
     "captionSize": "Rozmiar napisów",
+
+    "speed": "Prędkość",
     "playbackMode": "Odtwarzanie",
     "clearQueue": "Wyczyść kolejkę",
     "LoopSingle": "Powtarzaj pojedyncze",
@@ -1658,6 +1660,9 @@
     "source": "Źródło",
     "chooseSourceFirst": "Najpierw wybierz źródło.",
     "filters": "Filtry",
+    "halloweenTheme": "Motyw Halloween",
+    "systemShare": "Udostępnij przez system",
+    "tableOfContents": "Spis treści",
     "anyType": "Dowolny typ",
     "copiedItem": "Skopiowano „{name}”",
     "administration": "Administracja",

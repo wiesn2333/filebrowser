@@ -18,6 +18,10 @@ export const appState = reactive({
   currentItem: null,
   bootstrapped: false,
   bootError: '',
+  realtimeActive: false,
+  realtimeDownCount: 0,
+  realtimeEverConnected: false,
+  previewDetailsOpen: false,
 })
 
 export function nextSessionId() {

@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Ripeti",
     "captionSize": "Dimensione didascalie",
+
+    "speed": "Velocità",
     "playbackMode": "Riproduzione",
     "clearQueue": "Svuota coda",
     "LoopSingle": "Ripeti singolo",
@@ -1658,6 +1660,9 @@
     "source": "Sorgente",
     "chooseSourceFirst": "Scegli prima una sorgente.",
     "filters": "Filtri",
+    "halloweenTheme": "Tema Halloween",
+    "systemShare": "Condividi tramite sistema",
+    "tableOfContents": "Indice",
     "anyType": "Qualsiasi tipo",
     "copiedItem": "“{name}” copiato",
     "administration": "Amministrazione",

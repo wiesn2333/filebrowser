@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Повтор",
     "captionSize": "Розмір субтитрів",
+
+    "speed": "Швидкість",
     "playbackMode": "Відтворення",
     "clearQueue": "Очистити чергу",
     "LoopSingle": "Повторювати одне",
@@ -1658,6 +1660,9 @@
     "source": "Джерело",
     "chooseSourceFirst": "Спершу виберіть джерело.",
     "filters": "Фільтри",
+    "halloweenTheme": "Тема Гелловіну",
+    "systemShare": "Поділитися через систему",
+    "tableOfContents": "Зміст",
     "anyType": "Будь-який тип",
     "copiedItem": "Скопійовано “{name}”",
     "administration": "Адміністрування",

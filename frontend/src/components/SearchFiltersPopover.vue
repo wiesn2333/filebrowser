@@ -1,6 +1,8 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AdwDropdown from './AdwDropdown.vue'
+import CheckButton from './CheckButton.vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -12,6 +14,21 @@ const emit = defineEmits(['update:open', 'update:filters'])
 const { t } = useI18n()
 
 const popoverEl = ref(null)
+const entryTypeOptions = computed(() => [
+  { value: 'all', label: t('search.filesAndFolders') },
+  { value: 'type:file', label: t('search.onlyFiles') },
+  { value: 'type:folder', label: t('search.onlyFolders') },
+])
+const fileTypeOptions = computed(() => [
+  { value: 'all', label: t('search.allFileTypes') },
+  { value: 'image', label: t('general.photos') },
+  { value: 'video', label: t('general.videos') },
+  { value: 'audio', label: t('general.audio') },
+  { value: 'doc', label: t('general.documents') },
+  { value: 'archive', label: t('general.archives') },
+  { value: 'folder', label: t('general.folders') },
+  { value: 'file', label: t('general.files') },
+])
 const left = ref(8)
 const top = ref(52)
 
@@ -137,39 +154,26 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="search-filters-grid">
-        <label class="search-filter-field">
+        <div class="search-filter-field">
           <span class="field-label">{{ t('general.type') }}</span>
-          <select
-            class="entry"
-            :value="filters.entryType || 'all'"
+          <AdwDropdown
+            :model-value="filters.entryType || 'all'"
+            :options="entryTypeOptions"
             :aria-label="t('search.filesAndFolders')"
-            @change="update('entryType', $event.target.value)"
-          >
-            <option value="all">{{ t('search.filesAndFolders') }}</option>
-            <option value="type:file">{{ t('search.onlyFiles') }}</option>
-            <option value="type:folder">{{ t('search.onlyFolders') }}</option>
-          </select>
-        </label>
+            @update:model-value="update('entryType', $event)"
+          />
+        </div>
 
-        <label class="search-filter-field">
+        <div class="search-filter-field">
           <span class="field-label">{{ t('search.allFileTypes') }}</span>
-          <select
-            class="entry"
-            :value="filters.fileType || 'all'"
+          <AdwDropdown
+            :model-value="filters.fileType || 'all'"
+            :options="fileTypeOptions"
             :disabled="filters.entryType === 'type:folder'"
             :aria-label="t('search.allFileTypes')"
-            @change="update('fileType', $event.target.value)"
-          >
-            <option value="all">{{ t('search.allFileTypes') }}</option>
-            <option value="image">{{ t('general.photos') }}</option>
-            <option value="video">{{ t('general.videos') }}</option>
-            <option value="audio">{{ t('general.audio') }}</option>
-            <option value="doc">{{ t('general.documents') }}</option>
-            <option value="archive">{{ t('general.archives') }}</option>
-            <option value="folder">{{ t('general.folders') }}</option>
-            <option value="file">{{ t('general.files') }}</option>
-          </select>
-        </label>
+            @update:model-value="update('fileType', $event)"
+          />
+        </div>
 
         <label class="search-filter-field">
           <span class="field-label">{{ t('search.largerThan') }}</span>
@@ -219,20 +223,18 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="search-filter-toggles">
-        <label class="search-filter-check">
-          <input
-            type="checkbox"
-            :checked="Boolean(filters.useWildcard)"
-            @change="update('useWildcard', $event.target.checked)" spellcheck="false" />
-          <span>{{ t('search.useWildcardSearch') }}</span>
-        </label>
-        <label class="search-filter-check">
-          <input
-            type="checkbox"
-            :checked="Boolean(filters.caseExact)"
-            @change="update('caseExact', $event.target.checked)" spellcheck="false" />
-          <span>{{ t('search.caseExact') }}</span>
-        </label>
+        <CheckButton
+          class="search-filter-check"
+          :model-value="Boolean(filters.useWildcard)"
+          :label="t('search.useWildcardSearch')"
+          @update:model-value="update('useWildcard', $event)"
+        />
+        <CheckButton
+          class="search-filter-check"
+          :model-value="Boolean(filters.caseExact)"
+          :label="t('search.caseExact')"
+          @update:model-value="update('caseExact', $event)"
+        />
       </div>
     </div>
   </Teleport>

@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Bucle",
     "captionSize": "Tamaño de subtítulos",
+
+    "speed": "Velocidad",
     "playbackMode": "Reproducción",
     "clearQueue": "Vaciar cola",
     "LoopSingle": "Repetir uno",
@@ -1658,6 +1660,9 @@
     "source": "Fuente",
     "chooseSourceFirst": "Elige una fuente primero.",
     "filters": "Filtros",
+    "halloweenTheme": "Tema de Halloween",
+    "systemShare": "Compartir mediante el sistema",
+    "tableOfContents": "Tabla de contenido",
     "anyType": "Cualquier tipo",
     "copiedItem": "Se copió «{name}»",
     "administration": "Administración",

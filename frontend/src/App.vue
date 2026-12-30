@@ -24,11 +24,23 @@ import { globalVars } from './config.js'
 import { filesRoute } from './router/index.js'
 import { useTheme } from './composables/useTheme.js'
 import { showToast } from './composables/useToasts.js'
+import HalloweenLightning from './components/HalloweenLightning.vue'
+import { installAvailable, promptInstall } from './utils/pwaInstall.js'
+import { startRealtime, stopRealtime } from './utils/realtime.js'
 
 const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
 const { theme, accent } = useTheme()
+
+watch(
+  () => appState.user?.username,
+  (username) => {
+    if (username) startRealtime()
+    else stopRealtime()
+  },
+  { immediate: true },
+)
 
 const sidebarVisible = ref(window.innerWidth > 700)
 const searchButtonEl = ref(null)
@@ -387,8 +399,10 @@ const menuSections = computed(() => [
     { label: t('ui.newFolderMenu'), action: 'new-folder', icon: 'folder-new', disabled: !filesStatus.value.canCreate },
     { label: t('prompts.newFile'), action: 'new-file', icon: 'document-new', disabled: !filesStatus.value.canModify },
     { label: t('ui.uploadFilesMenu'), action: 'upload', icon: 'document-send', disabled: !filesStatus.value.canCreate },
+    { label: t('slideshow.start'), action: 'slideshow', icon: 'media-playback-start', disabled: !filesStatus.value.canSlideshow },
   ],
   [
+    ...(installAvailable.value ? [{ label: t('pwa.install'), action: 'install-pwa', icon: 'folder-download' }] : []),
     { label: t('ui.preferences'), action: 'preferences', icon: 'preferences' },
     { label: t('ui.keyboardShortcuts'), action: 'shortcuts', icon: 'keyboard' },
     { label: t('ui.aboutApp', { name: globalVars.name || 'FileBrowser' }), action: 'about', icon: 'info' },
@@ -508,6 +522,12 @@ function onMenuSelect(action) {
       if (!callFilesAction('upload')) {
         showToast({ title: t('ui.openFolderToUpload') })
       }
+      break
+    case 'slideshow':
+      callFilesAction('openSlideshow')
+      break
+    case 'install-pwa':
+      void promptInstall()
       break
     case 'preferences':
       openSettings('appearance')
@@ -665,6 +685,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stopRealtime()
   window.removeEventListener('keydown', onKeydown)
   mobileQuery?.removeEventListener('change', onViewportChange)
 })
@@ -679,6 +700,7 @@ watch([locale, pageTitle], () => {
 </script>
 
 <template>
+  <HalloweenLightning v-if="theme === 'halloween'" />
   <div v-if="route.name === 'login'" class="app-shell">
     <LoginView />
     <ToastOverlay />
@@ -861,6 +883,7 @@ watch([locale, pageTitle], () => {
                 ref="searchBarRef"
                 :model-value="query"
                 :filters="searchFilters"
+                :filters-disabled="Boolean(appState.user?.disableSearchOptions)"
                 @update:model-value="query = $event"
                 @update:filters="updateSearchFilters"
                 @close="closeSearch"
@@ -869,6 +892,16 @@ watch([locale, pageTitle], () => {
             </template>
 
             <template #end>
+              <button
+                v-if="section === 'preview'"
+                type="button"
+                class="icon-button"
+                :aria-label="t('general.details')"
+                :aria-pressed="appState.previewDetailsOpen"
+                @click="appState.previewDetailsOpen = !appState.previewDetailsOpen"
+              >
+                <AppIcon name="info" />
+              </button>
               <button
                 v-if="section === 'files'"
                 ref="searchButtonEl"

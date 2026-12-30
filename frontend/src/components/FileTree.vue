@@ -1,11 +1,15 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppIcon from './AppIcon.vue'
+import AlertDialog from './AlertDialog.vue'
+import ContextMenu from './ContextMenu.vue'
+import InputDialog from './InputDialog.vue'
 import FileTreeNode from './FileTreeNode.vue'
 import LoadingSpinner from './LoadingSpinner.vue'
-import { fetchResource } from '../api/client.js'
+import { deleteItems, fetchResource, renameItem, triggerDownload } from '../api/client.js'
+import { showToast } from '../composables/useToasts.js'
 import { appState, sourceNames } from '../store/app.js'
 import { filesRoute } from '../router/index.js'
 
@@ -126,6 +130,97 @@ function goRoot() {
   emit('navigate')
 }
 
+const contextMenu = reactive({ open: false, x: 0, y: 0, node: null })
+const renameState = reactive({ open: false, node: null, busy: false })
+const deleteState = reactive({ open: false, node: null, busy: false })
+
+function openNodeContext(node, event) {
+  contextMenu.node = node
+  contextMenu.x = event.clientX
+  contextMenu.y = event.clientY
+  contextMenu.open = true
+}
+
+function closeContextMenu() {
+  contextMenu.open = false
+  contextMenu.node = null
+}
+
+const contextSections = computed(() => {
+  if (!contextMenu.node) return []
+  return [[
+    { action: 'open', label: t('ui.open'), icon: 'document-open' },
+    { action: 'download', label: t('general.download'), icon: 'folder-download' },
+  ], [
+    { action: 'rename', label: t('general.rename'), icon: 'document-edit' },
+    { action: 'delete', label: t('general.delete'), icon: 'trash', danger: true },
+  ]]
+})
+
+function handleContextSelect(action) {
+  const node = contextMenu.node
+  closeContextMenu()
+  if (!node) return
+  if (action === 'open') {
+    router.push(filesRoute(currentSource.value, node.path, !node.isDir))
+    emit('navigate')
+  } else if (action === 'download') {
+    triggerDownload(currentSource.value, [node.path])
+  } else if (action === 'rename') {
+    renameState.node = node
+    renameState.busy = false
+    renameState.open = true
+  } else if (action === 'delete') {
+    deleteState.node = node
+    deleteState.busy = false
+    deleteState.open = true
+  }
+}
+
+async function submitRename(value) {
+  const node = renameState.node
+  if (!node || renameState.busy) return
+  const nextName = String(value || '').trim()
+  if (!nextName || nextName.includes('/') || nextName.includes('\\')) {
+    showToast({ title: t('prompts.renameMessageInvalid') })
+    return
+  }
+  renameState.busy = true
+  try {
+    const result = await renameItem({ source: currentSource.value, path: node.path, name: node.name, isDir: node.isDir }, nextName)
+    const failed = Array.isArray(result?.failed) ? result.failed.length : 0
+    showToast({ title: failed > 0 ? t('ui.renameFailed') : t('ui.renamed') })
+    renameState.open = false
+    renameState.node = null
+    await loadRoot()
+    emit('navigate')
+  } catch (err) {
+    showToast({ title: err?.message || t('ui.renameFailed') })
+  } finally {
+    renameState.busy = false
+  }
+}
+
+async function confirmDeleteNode() {
+  const node = deleteState.node
+  if (!node || deleteState.busy) return
+  deleteState.busy = true
+  try {
+    const result = await deleteItems([{ source: currentSource.value, path: node.path }])
+    const failed = Array.isArray(result?.failed) ? result.failed.length : 0
+    if (failed > 0) showToast({ title: t('ui.itemsCouldNotBeDeleted', { count: failed }) })
+    else showToast({ title: t('ui.deletedItem', { name: node.name }) })
+    deleteState.open = false
+    deleteState.node = null
+    await loadRoot()
+    emit('navigate')
+  } catch (err) {
+    showToast({ title: err?.message || t('ui.deleteFailed') })
+  } finally {
+    deleteState.busy = false
+  }
+}
+
 watch(() => [currentSource.value, appState.sourcesLoaded, sourceNames().length], loadRoot, { immediate: true })
 
 onBeforeUnmount(() => {
@@ -182,8 +277,37 @@ onBeforeUnmount(() => {
           :current-path="currentPath"
           :depth="0"
           @navigate="emit('navigate')"
+          @context="openNodeContext"
         />
       </div>
     </template>
+
+    <ContextMenu
+      :open="contextMenu.open"
+      :x="contextMenu.x"
+      :y="contextMenu.y"
+      :sections="contextSections"
+      @close="closeContextMenu"
+      @select="handleContextSelect"
+    />
+    <InputDialog
+      v-model:open="renameState.open"
+      :title="t('general.rename')"
+      :label="t('ui.newName')"
+      :placeholder="renameState.node?.name || ''"
+      :initial-value="renameState.node?.name || ''"
+      :confirm-label="t('general.rename')"
+      :busy="renameState.busy"
+      @submit="submitRename"
+    />
+    <AlertDialog
+      v-model:open="deleteState.open"
+      :heading="t('ui.deleteItemTitle', { name: deleteState.node?.name || '' })"
+      :body="t('ui.deleteCannotUndo')"
+      :confirm-label="t('general.delete')"
+      :cancel-label="t('general.cancel')"
+      destructive
+      @confirm="confirmDeleteNode"
+    />
   </div>
 </template>

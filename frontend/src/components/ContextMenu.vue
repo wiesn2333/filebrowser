@@ -66,8 +66,8 @@ function close() {
 
 function activate(item) {
   if (!item || item.disabled) return
-  emit('close')
   emit('select', item.action, item)
+  emit('close')
 }
 
 function onMenuKeydown(event) {

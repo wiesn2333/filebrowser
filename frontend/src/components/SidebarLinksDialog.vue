@@ -10,6 +10,7 @@ import SwitchRow from './SwitchRow.vue'
 import SidebarIconPickerDialog from './SidebarIconPickerDialog.vue'
 import DestinationPickerDialog from './DestinationPickerDialog.vue'
 import { request } from '../api/client.js'
+import { listShares, updateShare } from '../api/admin.js'
 import { appState } from '../store/app.js'
 import { showToast } from '../composables/useToasts.js'
 import { uid } from '../utils/id.js'
@@ -17,9 +18,13 @@ import { resolveSidebarIcon } from '../utils/sidebarIcons.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
+  mode: { type: String, default: 'user' },
+  share: { type: Object, default: null },
+  shareHash: { type: String, default: '' },
 })
 
-const emit = defineEmits(['update:open'])
+const emit = defineEmits(['update:open', 'saved'])
+const isShareMode = computed(() => props.mode === 'share')
 const { t } = useI18n()
 const headingId = uid('sidebar-links-heading')
 const dialogRef = ref(null)
@@ -30,6 +35,10 @@ const showForm = ref(false)
 const editingIndex = ref(null)
 const iconPickerOpen = ref(false)
 const pathPickerOpen = ref(false)
+const yamlMode = ref(false)
+const yamlText = ref('')
+const availableShares = ref([])
+const yamlInputEl = ref(null)
 const draggingIndex = ref(null)
 const dropTarget = ref(null)
 let pointerDrag = null
@@ -44,6 +53,8 @@ const form = reactive({
   showDisk: false,
   usageText: 'indexed',
   rootOnly: false,
+  shareHash: '',
+  shareSubpath: '/',
 })
 
 const SOURCE_CATEGORIES = [
@@ -59,7 +70,8 @@ const SOURCE_ROOT_CATEGORIES = [
   'source-hybrid-root',
   'source-hybrid-2-root',
 ]
-const LINK_CATEGORIES = ['source', 'tool', 'custom', 'divider']
+const LINK_CATEGORIES = ['source', 'share', 'shareInfo', 'download', 'tool', 'custom', 'divider']
+const SHARE_LINK_CATEGORIES = ['custom', 'divider', 'shareInfo', 'download']
 
 const sources = computed(() => Object.keys(appState.sources || {}))
 const sourceOptions = computed(() => sources.value.map((source) => ({
@@ -95,11 +107,26 @@ const displayLinks = computed(() => (draftLinks.value.length ? draftLinks.value 
 const categoryOptions = computed(() => {
   const labels = {
     source: t('general.source'),
+    share: t('general.share'),
+    shareInfo: t('share.shareInfo'),
+    download: t('general.download'),
     tool: t('general.tool'),
     custom: t('sidebar.customLink'),
     divider: t('general.divider'),
   }
-  return LINK_CATEGORIES.map((value) => ({ value, label: labels[value] || value }))
+  const list = isShareMode.value ? SHARE_LINK_CATEGORIES : LINK_CATEGORIES
+  return list.map((value) => ({ value, label: labels[value] || value }))
+})
+
+const shareOptions = computed(() => {
+  const list = availableShares.value.map((share) => ({
+    value: share.hash,
+    label: `${share.title || share.path || share.hash} (${share.hash.slice(0, 8)})`,
+  }))
+  if (form.shareHash && !list.some((item) => item.value === form.shareHash)) {
+    list.push({ value: form.shareHash, label: form.shareHash })
+  }
+  return list
 })
 
 const isSourceCategory = computed(() => isSourceLinkCategory(form.category))
@@ -114,6 +141,8 @@ const formToolTargets = computed(() => {
 const formValid = computed(() => {
   if (form.category === 'divider') return true
   if (isSourceCategory.value) return Boolean(form.sourceName)
+  if (form.category === 'share') return Boolean(form.shareHash)
+  if (form.category === 'shareInfo' || form.category === 'download') return true
   if (form.category === 'tool') return Boolean(form.target)
   return Boolean(form.name.trim() && form.target.trim())
 })
@@ -144,15 +173,17 @@ function resetForm() {
   editingIndex.value = null
   iconPickerOpen.value = false
   Object.assign(form, {
-    category: 'source',
+    category: isShareMode.value ? 'custom' : 'source',
     name: '',
     sourceName: sources.value[0] || '',
-    target: '/',
+    target: isShareMode.value ? '' : '/',
     icon: '',
     showIndexed: true,
     showDisk: false,
     usageText: 'indexed',
     rootOnly: false,
+    shareHash: '',
+    shareSubpath: '/',
   })
 }
 
@@ -160,15 +191,17 @@ function openAddForm() {
   ensureDraft()
   editingIndex.value = null
   Object.assign(form, {
-    category: sources.value.length ? 'source' : 'custom',
+    category: isShareMode.value ? 'custom' : (sources.value.length ? 'source' : 'custom'),
     name: '',
     sourceName: sources.value[0] || '',
-    target: sources.value.length ? '/' : '',
+    target: !isShareMode.value && sources.value.length ? '/' : '',
     icon: '',
     showIndexed: true,
     showDisk: false,
     usageText: 'indexed',
     rootOnly: false,
+    shareHash: '',
+    shareSubpath: '/',
   })
   showForm.value = true
 }
@@ -193,7 +226,16 @@ function editLink(index) {
     showDisk: baseCategory === 'source-alt' || baseCategory === 'source-hybrid' || baseCategory === 'source-hybrid-2',
     usageText: baseCategory === 'source-hybrid-2' ? 'disk' : 'indexed',
     rootOnly: rootOnly && baseCategory !== 'source-minimal',
+    shareHash: '',
+    shareSubpath: '/',
   })
+  if (rawCategory === 'share') {
+    const match = String(link.target || '').match(/^\/public\/share\/([^/]+)(\/.*)?$/)
+    if (match) {
+      form.shareHash = match[1]
+      form.shareSubpath = match[2] || '/'
+    }
+  }
   showForm.value = true
 }
 
@@ -201,9 +243,12 @@ function onCategoryChange() {
   if (isSourceCategory.value) {
     if (!form.sourceName) form.sourceName = sources.value[0] || ''
     if (!form.target) form.target = '/'
+  } else if (form.category === 'share') {
+    if (!form.shareHash) form.shareHash = shareOptions.value[0]?.value || ''
+    form.target = form.shareHash ? `/public/share/${form.shareHash}${form.shareSubpath === '/' ? '' : form.shareSubpath}` : ''
   } else if (form.category === 'tool') {
     form.target = toolTargets.value[0]?.value || '/tools'
-  } else if (form.category === 'custom' || form.category === 'divider') {
+  } else if (form.category === 'custom' || form.category === 'divider' || form.category === 'shareInfo' || form.category === 'download') {
     form.target = ''
   }
 }
@@ -249,6 +294,22 @@ function submitForm() {
       category: derivedSourceCategory(),
       target: normalizeSourceTarget(form.target),
       sourceName: form.sourceName,
+      icon: form.icon.trim(),
+    }
+  } else if (form.category === 'share') {
+    const sub = String(form.shareSubpath || '/').trim()
+    const normalizedSub = sub && sub !== '/' ? (sub.startsWith('/') ? sub.replace(/\/+$/, '') : `/${sub.replace(/\/+$/, '')}`) : ''
+    link = {
+      name: form.name.trim() || shareOptions.value.find((item) => item.value === form.shareHash)?.label || t('general.share'),
+      category: 'share',
+      target: `/public/share/${form.shareHash}${normalizedSub}`,
+      icon: form.icon.trim(),
+    }
+  } else if (form.category === 'shareInfo' || form.category === 'download') {
+    link = {
+      name: form.name.trim() || (form.category === 'shareInfo' ? t('share.shareInfo') : t('general.download')),
+      category: form.category,
+      target: '#',
       icon: form.icon.trim(),
     }
   } else if (form.category === 'tool') {
@@ -300,6 +361,9 @@ function restoreDefaults() {
 
 function categoryLabel(category) {
   if (isSourceLinkCategory(category)) return t('general.source')
+  if (category === 'share') return t('general.share')
+  if (category === 'shareInfo') return t('share.shareInfo')
+  if (category === 'download') return t('general.download')
   if (category === 'tool') return t('general.tool')
   if (category === 'custom') return t('sidebar.customLink')
   if (category === 'divider') return t('general.divider')
@@ -317,7 +381,8 @@ function linkSecondary(link) {
 
 function linkIcon(link) {
   if (link?.category === 'divider') return 'list'
-  return resolveSidebarIcon(link?.icon, link?.category === 'tool' ? 'applications-system' : 'folder')
+  const fallback = link?.category === 'tool' ? 'applications-system' : (link?.category === 'share' ? 'mail-send' : (link?.category === 'shareInfo' ? 'info' : (link?.category === 'download' ? 'folder-download' : 'folder')))
+  return resolveSidebarIcon(link?.icon, fallback)
 }
 
 function openIconPicker() {
@@ -416,6 +481,99 @@ function onRowPointerCancel(event) {
   finishPointerDrag(false)
 }
 
+
+function linksToYaml(links) {
+  return links.map((link) => {
+    const lines = [`- name: ${JSON.stringify(link.name || '')}`, `  category: ${JSON.stringify(link.category || 'source')}`]
+    if (link.sourceName) lines.push(`  sourceName: ${JSON.stringify(link.sourceName)}`)
+    if (link.target && link.target !== '#') lines.push(`  target: ${JSON.stringify(link.target)}`)
+    if (link.icon) lines.push(`  icon: ${JSON.stringify(link.icon)}`)
+    return lines.join('\n')
+  }).join('\n')
+}
+
+function yamlToLinks(text) {
+  const links = []
+  let current = null
+  for (const rawLine of String(text || '').split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    if (line.startsWith('- ')) {
+      current = {}
+      links.push(current)
+      const rest = line.slice(2)
+      assignYamlField(current, rest)
+    } else if (current && line.includes(':')) {
+      assignYamlField(current, line)
+    }
+  }
+  return links.filter((link) => link.category).map((link) => ({
+    name: String(link.name || ''),
+    category: String(link.category || 'source'),
+    target: String(link.target || (link.category === 'shareInfo' || link.category === 'download' || link.category === 'divider' ? '#' : '/')),
+    ...(link.sourceName ? { sourceName: String(link.sourceName) } : {}),
+    icon: String(link.icon || ''),
+  }))
+}
+
+function assignYamlField(target, line) {
+  const idx = line.indexOf(':')
+  if (idx <= 0) return
+  const key = line.slice(0, idx).trim()
+  let value = line.slice(idx + 1).trim()
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    try { value = key === 'name' || key === 'category' || key === 'sourceName' || key === 'target' || key === 'icon' ? JSON.parse(value.replace(/^'(.*)'$/, '"$1"')) : value } catch { value = value.slice(1, -1) }
+  }
+  target[key] = value
+}
+
+function openYamlMode() {
+  ensureDraft()
+  yamlText.value = linksToYaml(draftLinks.value.length ? draftLinks.value : defaultLinks.value)
+  yamlMode.value = true
+  resetForm()
+}
+
+function cancelYamlMode() {
+  yamlMode.value = false
+  yamlText.value = ''
+}
+
+function applyYaml() {
+  try {
+    const parsed = yamlToLinks(yamlText.value)
+    draftLinks.value = parsed.map(cloneLink)
+    yamlMode.value = false
+    yamlText.value = ''
+    showToast({ title: t('settings.settingsUpdated') })
+  } catch (err) {
+    showToast({ title: err?.message || t('sidebar.sidebarLinkDefaultsYamlInvalid') })
+  }
+}
+
+function exportYaml() {
+  const blob = new Blob([yamlText.value || linksToYaml(draftLinks.value.length ? draftLinks.value : defaultLinks.value)], { type: 'text/yaml' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'sidebar-links.yaml'
+  document.body.appendChild(link)
+  link.click()
+  setTimeout(() => { URL.revokeObjectURL(url); link.remove() }, 100)
+}
+
+function handleYamlImport(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = () => {
+    yamlText.value = String(reader.result || '')
+    applyYaml()
+  }
+  reader.readAsText(file)
+  event.target.value = ''
+}
+
 function close() {
   if (saving.value) return
   emit('update:open', false)
@@ -426,12 +584,19 @@ async function save() {
   saving.value = true
   try {
     const sidebarLinks = draftLinks.value.map(cloneLink)
-    await request('users', {
-      method: 'PATCH',
-      params: { username: appState.user?.username || 'self' },
-      body: { which: ['sidebarLinks'], data: { sidebarLinks } },
-    })
-    if (appState.user) appState.user.sidebarLinks = sidebarLinks
+    if (isShareMode.value) {
+      const targetHash = props.share?.hash || props.shareHash || ''
+      if (!targetHash) throw new Error(t('ui.missingPath'))
+      await updateShare({ hash: targetHash, sidebarLinks })
+      emit('saved', sidebarLinks)
+    } else {
+      await request('users', {
+        method: 'PATCH',
+        params: { username: appState.user?.username || 'self' },
+        body: { which: ['sidebarLinks'], data: { sidebarLinks } },
+      })
+      if (appState.user) appState.user.sidebarLinks = sidebarLinks
+    }
     showToast({ title: t('settings.settingsUpdated') })
     emit('update:open', false)
   } catch (err) {
@@ -446,12 +611,20 @@ watch(
   async (isOpen) => {
     await nextTick()
     if (isOpen) {
-      draftLinks.value = Array.isArray(appState.user?.sidebarLinks)
-        ? appState.user.sidebarLinks.map(cloneLink)
+      const sourceLinks = isShareMode.value ? props.share?.sidebarLinks : appState.user?.sidebarLinks
+      const filteredLinks = Array.isArray(sourceLinks)
+        ? sourceLinks.filter((link) => !(isShareMode.value && link?.category === 'custom' && link?.name === 'sourceLocation'))
         : []
+      draftLinks.value = filteredLinks.map(cloneLink)
       saving.value = false
       resetDrag()
+      yamlMode.value = false
       resetForm()
+      if (!isShareMode.value && appState.user?.permissions?.share) {
+        listShares().then((data) => {
+          availableShares.value = Array.isArray(data) ? data : []
+        }).catch(() => { availableShares.value = [] })
+      }
       dialogRef.value?.show()
     } else {
       resetDrag()
@@ -495,18 +668,37 @@ watch(
     </HeaderBar>
 
     <div class="settings-dialog-scroll sidebar-links-dialog">
-      <p v-if="!showForm" class="settings-muted">{{ t('sidebar.customizeLinksDescription') }}</p>
+      <p v-if="!showForm" class="settings-muted">{{ isShareMode ? t('sidebar.customizeShareLinksDescription') : t('sidebar.customizeLinksDescription') }}</p>
 
       <template v-if="!showForm">
         <div class="sidebar-links-dialog-actions">
           <h3 class="settings-section-title">{{ t('sidebar.currentLinks') }}</h3>
-          <button type="button" class="btn flat" :disabled="saving" @click="restoreDefaults">
-            <AppIcon name="undo" :size="14" />
-            <span>{{ t('general.reset') }}</span>
-          </button>
+          <div class="sidebar-links-dialog-tools">
+            <button type="button" class="btn flat" :disabled="saving" @click="yamlMode ? cancelYamlMode() : openYamlMode()">
+              <AppIcon name="text-x-generic" :size="14" />
+              <span>{{ t('settings.editAsYaml') }}</span>
+            </button>
+            <button type="button" class="btn flat" :disabled="saving" @click="restoreDefaults">
+              <AppIcon name="undo" :size="14" />
+              <span>{{ t('general.reset') }}</span>
+            </button>
+          </div>
         </div>
 
-        <BoxedList v-if="displayLinks.length">
+        <template v-if="yamlMode">
+          <textarea v-model="yamlText" class="entry settings-yaml-editor" rows="12" spellcheck="false" :aria-label="t('settings.editAsYaml')"></textarea>
+          <div class="sidebar-links-dialog-add">
+            <button type="button" class="btn flat" @click="exportYaml">{{ t('general.export') }}</button>
+            <label class="btn flat">
+              {{ t('general.import') }}
+              <input ref="yamlInputEl" type="file" accept=".yaml,.yml,text/yaml,text/plain" style="display:none" @change="handleYamlImport" spellcheck="false" />
+            </label>
+            <button type="button" class="btn flat" @click="cancelYamlMode">{{ t('general.cancel') }}</button>
+            <button type="button" class="btn pill suggested" @click="applyYaml">{{ t('general.save') }}</button>
+          </div>
+        </template>
+
+        <BoxedList v-if="!yamlMode && displayLinks.length">
           <div
             v-for="(link, index) in displayLinks"
             :key="`${link.category}:${link.sourceName || ''}:${link.target}:${index}`"
@@ -571,7 +763,7 @@ watch(
         </BoxedList>
         <p v-else class="settings-muted">{{ t('ui.noSourcesAvailable') }}</p>
 
-        <div class="sidebar-links-dialog-add">
+        <div v-if="!yamlMode" class="sidebar-links-dialog-add">
           <button type="button" class="btn pill suggested" :disabled="saving" @click="openAddForm">
             <AppIcon name="add" :size="14" />
             <span>{{ t('sidebar.addNewLink') }}</span>
@@ -614,6 +806,19 @@ watch(
             </div>
           </div>
 
+          <div v-if="form.category === 'share'" class="field-row">
+            <span class="field-label">{{ t('sidebar.selectShare') }}</span>
+            <AdwDropdown
+              v-model="form.shareHash"
+              :options="shareOptions"
+              :placeholder="t('sidebar.chooseShare')"
+              :aria-label="t('sidebar.selectShare')"
+            />
+          </div>
+          <label v-if="form.category === 'share'" class="field-row">
+            <span class="field-label">{{ t('general.path') }}</span>
+            <input v-model="form.shareSubpath" class="entry" type="text" placeholder="/" :aria-label="t('general.path')" autocomplete="off" spellcheck="false" />
+          </label>
           <div v-if="form.category === 'tool'" class="field-row">
             <span class="field-label">{{ t('sidebar.selectTool') }}</span>
             <AdwDropdown

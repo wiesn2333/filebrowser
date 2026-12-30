@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Wiederholung",
     "captionSize": "Untertitelgröße",
+
+    "speed": "Geschwindigkeit",
     "playbackMode": "Wiedergabe",
     "clearQueue": "Warteschlange leeren",
     "LoopSingle": "Einzeln wiederholen",
@@ -1658,6 +1660,9 @@
     "source": "Quelle",
     "chooseSourceFirst": "Wählen Sie zuerst eine Quelle aus.",
     "filters": "Filter",
+    "halloweenTheme": "Halloween-Design",
+    "systemShare": "Über System teilen",
+    "tableOfContents": "Inhaltsverzeichnis",
     "anyType": "Alle Typen",
     "copiedItem": "„{name}“ kopiert",
     "administration": "Verwaltung",

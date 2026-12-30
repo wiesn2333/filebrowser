@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Ismétlés",
     "captionSize": "Felirat mérete",
+
+    "speed": "Sebesség",
     "playbackMode": "Lejátszás",
     "clearQueue": "Sor ürítése",
     "LoopSingle": "Egyes ismétlés",
@@ -1658,6 +1660,9 @@
     "source": "Forrás",
     "chooseSourceFirst": "Először válasszon forrást.",
     "filters": "Szűrők",
+    "halloweenTheme": "Halloween téma",
+    "systemShare": "Megosztás a rendszeren keresztül",
+    "tableOfContents": "Tartalomjegyzék",
     "anyType": "Bármely típus",
     "copiedItem": "„{name}” másolva",
     "administration": "Adminisztráció",

@@ -7,6 +7,7 @@ import SearchFiltersPopover from './SearchFiltersPopover.vue'
 const props = defineProps({
   modelValue: { type: String, default: '' },
   filters: { type: Object, default: () => ({}) },
+  filtersDisabled: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue', 'update:filters', 'close'])
@@ -56,6 +57,7 @@ defineExpose({ focus })
         @input="emit('update:modelValue', $event.target.value)"
         @keydown.esc.stop.prevent="emit('close')" spellcheck="false" />
       <button
+        v-if="!filtersDisabled"
         ref="filterButtonEl"
         type="button"
         class="icon-button small search-inline-button search-filter-button"
@@ -79,6 +81,7 @@ defineExpose({ focus })
     </div>
 
     <SearchFiltersPopover
+      v-if="!filtersDisabled"
       :open="filtersOpen"
       :filters="filters"
       :anchor-el="filterButtonEl"

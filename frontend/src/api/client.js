@@ -470,6 +470,20 @@ export async function putResource(source, path, content = '') {
   })
 }
 
+export async function fetchOfficeConfig(item, { signal } = {}) {
+  return request('office/config', {
+    params: { source: item?.source, path: item?.path },
+    signal,
+  })
+}
+
+export async function fetchWopiSession(item, { signal } = {}) {
+  return request('wopi/session', {
+    params: { source: item?.source, path: item?.path },
+    signal,
+  })
+}
+
 export async function createFile(source, parent, name, content = '') {
   return putResource(source, joinPath(parent, name), content)
 }
@@ -660,6 +674,24 @@ export function getItemViewUrl(item) {
     return getRawViewUrl(item.source, item.path, item.viewToken)
   }
   return getInlineUrl(item.source, item.path)
+}
+
+export function getPreviewUrl(source, path, modified = '', size = 'small', atPercentage = null) {
+  return buildUrl('resources/preview', {
+    source,
+    path,
+    size,
+    inline: 'true',
+    key: modified ? Date.parse(modified) : undefined,
+    atPercentage: atPercentage === null || atPercentage === undefined ? undefined : atPercentage,
+  })
+}
+
+export async function fetchTextPreview(source, path, { signal } = {}) {
+  return request('resources/preview/text', {
+    params: { source, path },
+    signal,
+  })
 }
 
 export function getDownloadUrl(source, paths) {

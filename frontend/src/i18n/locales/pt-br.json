@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Repetir",
     "captionSize": "Tamanho da legenda",
+
+    "speed": "Velocidade",
     "playbackMode": "Reprodução",
     "clearQueue": "Limpar fila",
     "LoopSingle": "Repetir único",
@@ -1658,6 +1660,9 @@
     "source": "Fonte",
     "chooseSourceFirst": "Escolha uma fonte primeiro.",
     "filters": "Filtros",
+    "halloweenTheme": "Tema de Halloween",
+    "systemShare": "Compartilhar pelo sistema",
+    "tableOfContents": "Sumário",
     "anyType": "Qualquer tipo",
     "copiedItem": "“{name}” copiado",
     "administration": "Administração",

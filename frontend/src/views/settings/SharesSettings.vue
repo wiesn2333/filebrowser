@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppIcon from '../../components/AppIcon.vue'
 import BoxedList from '../../components/BoxedList.vue'
+import AdwDropdown from '../../components/AdwDropdown.vue'
 import LoadingSpinner from '../../components/LoadingSpinner.vue'
 import AlertDialog from '../../components/AlertDialog.vue'
 import ShareEditDialog from './ShareEditDialog.vue'
@@ -27,6 +28,11 @@ const deleteTarget = ref(null)
 const shareDefaultsOpen = ref(false)
 
 const isAdmin = computed(() => Boolean(appState.user?.permissions?.admin))
+const shareTypeFilterOptions = computed(() => [
+  { value: 'all', label: t('ui.allTypes') },
+  { value: 'normal', label: t('general.normal') },
+  { value: 'upload', label: t('share.uploadShare') },
+])
 
 const sources = computed(() =>
   Object.entries(appState.sources || {}).map(([name, info]) => ({
@@ -165,11 +171,12 @@ onMounted(async () => {
               type="search"
               :placeholder="t('ui.filterSharesPlaceholder')"
               :aria-label="t('ui.filterShares')" spellcheck="false" />
-            <select v-model="typeFilter" class="entry settings-type-filter" :aria-label="t('ui.filterByShareType')">
-              <option value="all">{{ t('ui.allTypes') }}</option>
-              <option value="normal">{{ t('general.normal') }}</option>
-              <option value="upload">{{ t('share.uploadShare') }}</option>
-            </select>
+            <AdwDropdown
+              v-model="typeFilter"
+              class="settings-type-filter"
+              :options="shareTypeFilterOptions"
+              :aria-label="t('ui.filterByShareType')"
+            />
           </div>
         </BoxedList>
 

@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "ループ",
     "captionSize": "キャプションサイズ",
+
+    "speed": "速度",
     "playbackMode": "再生",
     "clearQueue": "キューをクリア",
     "LoopSingle": "シングルループ",
@@ -1658,6 +1660,9 @@
     "source": "ソース",
     "chooseSourceFirst": "先にソースを選択してください。",
     "filters": "フィルター",
+    "halloweenTheme": "ハロウィンテーマ",
+    "systemShare": "システムで共有",
+    "tableOfContents": "目次",
     "anyType": "すべての種類",
     "copiedItem": "“{name}” をコピーしました",
     "administration": "管理",

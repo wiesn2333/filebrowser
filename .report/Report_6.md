@@ -523,3 +523,515 @@
   - 网格中图片显示缩略图（依图片预览开关）。
 - Appearance 默认视图下拉同步精简为列表/标准网格两项。
 - 真实浏览器验证：弹出菜单显示“大小”滑条与排序选项，无视图单选组；将滑条调至 9 后 `--file-tile-size` 为 220px，网格列宽同步变化。
+
+## 36. App Icon 修正与 HIG 图标资源
+
+- About 对话框与 Login fallback 的图标路径从错误的 `/app-icon.svg`（会被 SPA 回退为 HTML）修正为 `/public/static/app-icon.svg`，实际返回 `image/svg+xml`。
+- 使用 128×128 HIG 模板风格图标：顶/前两面蓝色、前脸更深、白色清单符号、无外轮廓阴影。
+- 补充 symbolic 版本 `frontend/static/app-icon-symbolic.svg`（16×16 currentColor，同样文件夹+清单隐喻）。
+- 真实浏览器验证：About 图标 `naturalWidth/Height = 128/128`，`complete=true`，src 为 `/public/static/app-icon.svg?v=...`；static 资源 200 image/svg+xml。
+
+## 37. 补齐公开分享页写操作与上传分享
+
+- `src/api/publicShare.js` 新增公开分享 API：
+  - `uploadPublicFile`：XHR 上传，支持进度、密码头、覆盖标志、5MB 分块与 `X-File-*` 头。
+  - `createPublicFolder`：POST `public/api/resources?isDir=true`。
+  - `deletePublicItems`：DELETE `public/api/resources/bulk`。
+  - `renamePublicItem`：PATCH `public/api/resources` rename。
+- `PublicShareView.vue`：
+  - 普通分享目录页按 `shareInfo.allowCreate/allowModify/allowDelete/allowReplacements/disableDownload/quickDownload` 显示操作：
+    - 工具栏上传文件、新建文件夹
+    - 行内快捷下载、更多操作菜单（打开/下载/重命名/删除）
+    - 重命名/新建文件夹使用 InputDialog，删除使用 AlertDialog，上传冲突复用 UploadConflictDialog
+    - 支持拖拽文件上传与上传进度显示
+  - 上传分享（`shareType: upload`）：显示独立上传卡片/拖放区，支持进度、拖拽与密码保护。
+  - 预览下载受 `disableDownload` 限制。
+- 真实后端验证：
+  - 创建允许创建/修改/删除的分享，通过 public API 成功创建文件夹、上传文件、重命名、批量删除。
+  - 上传分享页面成功显示上传区，并通过浏览器上传 `public-upload.txt` 成功，Toast 显示已上传。
+  - 测试分享与测试文件已清理；`make build` 通过并重启后端。
+
+## 38. 恢复并接入文件列表与导航相关个人设置
+
+- 重新加入并真实接入以下选项，而非占位开关：
+  - `hideFileExt`：文件列表/网格中隐藏文件名扩展名（实际显示名去掉扩展名，目录不变）。
+  - `dateFormat`：文件修改/创建时间使用固定 `YYYY-MM-DD HH:mm` 格式（列表与预览详情）。
+  - `hideFilesInTree`：侧栏导航树只在根节点与子节点加载时保留目录，隐藏文件。
+  - `disableSearchOptions`：关闭搜索栏筛选按钮与筛选弹层。
+- 验证：`make build` 通过并重启后端。
+
+## 39. 侧栏自定义链接 share / shareInfo / download 与 YAML 模式
+
+- `SidebarLinksDialog` 新增链接类型：
+  - `share`：从当前可管理的分享列表选择分享 hash，可填写分享内子路径，生成 `/public/share/<hash>/<subpath>` 链接。
+  - `shareInfo` / `download`：保留原分享侧栏链接类型与默认图标回退（`info` / `folder-download`）。
+- 新增 YAML 编辑模式：
+  - 列表头部“编辑为 YAML”切换；支持链接列表的 YAML 序列化显示与解析应用。
+  - 支持导出 `sidebar-links.yaml` 与从文件导入并在编辑器内应用。
+  - 使用 `linksToYaml` / `yamlToLinks` 简单兼容格式，保留 name/category/sourceName/target/icon 字段。
+- 修复列表头部操作区新增工具按钮布局，新增 `.settings-yaml-editor` 样式与 `sidebar-links-dialog-tools`。
+- `make build` 通过并重启后端。
+
+## 40. 归档解压编码选择与预览
+
+- 新增 `UnarchiveDialog.vue`：
+  - 目标路径输入 + 浏览按钮（复用 DestinationPickerDialog）。
+  - ZIP 解压前调用 `POST /api/resources/unarchive` 的 `preview: true` 获取编码建议与候选列表，使用 AdwDropdown 选择编码，显示候选文件名预览、加载态、错误重试与无候选提示。
+  - 支持解压后删除源归档开关（沿用用户默认 deleteAfterArchive）。
+  - 解压提交携带 `destination`、`filenameEncoding`、`deleteAfter`。
+- FilesView 的“解压”操作改用该对话框，不再使用简单路径输入框。
+- 真实后端验证：对 `/archive.zip` 调用编码预览成功返回 `suggested: utf-8` 及 7 个候选编码与文件名预览；`make build` 通过并重启后端。
+
+## 41. 文件树右键上下文操作
+
+- `FileTreeNode` 支持触发右键菜单事件（含递归子节点），`FileTree` 统一渲染现有 `ContextMenu`。
+- 文件树节点菜单提供：
+  - 打开（目录/文件路由跳转）
+  - 下载
+  - 重命名（InputDialog，非法名称校验，调用 `PATCH /api/resources`，成功后重载树）
+  - 删除（AlertDialog 确认，调用 `DELETE /api/resources/bulk`，成功后重载树）
+- 真实浏览器验证：登录后以导航树模式右键 `sysenv.md`，菜单完整显示“打开 / 下载 / 重命名 / 删除”；`make build` 通过并重启后端。
+
+## 42. 目录递归拖拽上传与剩余个人设置
+
+- 新增 `src/utils/dragEntries.js`：递归遍历 DataTransfer 的 DirectoryEntry / FileEntry，保留相对路径（如 `folder/sub/file.txt`），FilesView 拖拽上传会创建对应目录层级。
+- FilesView 上传流程兼容 `{file, name}` 条目，保留现有冲突/队列/分块逻辑。
+- 新增并真实接入设置项：
+  - `newFileTemplate`：Appearance 可编辑模板列表（逗号/空格分隔）；空白处与文件项右键菜单出现“新建文件: 模板名”，点击直接创建对应空文件并避免重名覆盖。
+  - `showSelectMultiple`：开启后右键菜单显示“多选”，可一次性选中当前目录全部条目。
+  - `promptRightCloseButton`：InputDialog 系列对话框将取消按钮移至右侧。
+  - `fileLoading.clearAll`：上传队列“清除已完成”时同步清理错误/暂停/冲突项。
+- 浏览器验证：Appearance 显示新增开关与模板输入框；上传和下载页显示 clearAll 开关；`make build` 通过并重启后端。
+
+## 43. 公开分享侧栏与分享信息交互
+
+- `PublicShareView` 新增公开分享侧栏：
+  - 读取 `shareInfo.sidebarLinks`（遵循 `disableSidebar`），渲染 `custom`、`sourceLocation`、`download`、`shareInfo`、`divider` 链接。
+  - 支持桌面侧栏、窄屏侧栏开关、分割线、链接禁用（禁止下载时）、外部/内部链接跳转、下载全部（`download`）、分享信息弹窗（`shareInfo`）。
+- `AlertDialog` 新增 `hideCancel` 单按钮模式，用于分享信息弹窗；分享信息展示标题、描述与分享 URL。
+- 修复 AlertDialog 正文长 URL 不换行问题（`white-space: pre-line; overflow-wrap: anywhere`）。
+- 真实浏览器验证：创建带 `download/shareInfo/divider/custom/sourceLocation` 的分享，侧栏正确渲染“下载全部 / 分享信息 / 分组 / Test 源 / Go to Source Location”，点击分享信息弹出信息对话框；测试分享已清理，`make build` 通过并重启后端。
+
+## 44. 公开分享自定义侧栏链接编辑交互
+
+- `SidebarLinksDialog` 支持 `mode="share"` 与 `shareHash`：
+  - 在分享侧栏模式下仅提供 `custom / divider / shareInfo / download` 类型。
+  - 初始读取分享的 `sidebarLinks`，过滤后端动态追加的 `sourceLocation` 避免重复保存。
+  - 保存调用 `updateShare({ hash, sidebarLinks })`，成功后向父组件发出 `saved` 并关闭。
+- `PublicShareView`：
+  - 侧栏标题栏在 `canEditShare` 时显示编辑按钮，打开分享模式的侧栏链接编辑器。
+  - 保存后立即更新本地 `shareInfo.sidebarLinks` 并刷新侧栏渲染。
+- 真实浏览器验证：打开带分享信息的公开分享，点击编辑按钮新增自定义链接 `External → https://example.com` 并保存，Toast 显示“Settings updated!”，侧栏立即出现该链接；测试分享已清理；`make build` 通过并重启后端。
+
+## 45. 新增功能真实回归记录
+
+- 设置 PATCH 验证：`newFileTemplate=["template-reg.txt"]`、`showSelectMultiple=true`、`promptRightCloseButton=true`、`fileLoading.clearAll=true` 持久化成功。
+- 浏览器验证：
+  - 空白右键菜单出现“新建文件: template-reg.txt”与“多选”，点击模板项成功创建 `template-reg.txt`。
+  - 点击“多选”后当前目录 7/7 行全部选中（修复了 select-multiple 分支缺失）。
+  - 主菜单打开新建文件夹对话框时，开启 promptRightCloseButton 后取消按钮位于 HeaderBar 右侧，创建按钮同侧。
+  - 公开分享侧栏可编辑并持久化新增自定义链接。
+  - 文件树右键菜单显示打开/下载/重命名/删除。
+  - 解压编码预览 API 返回 7 个候选与文件名预览。
+- 目录递归拖拽工具验证：使用模拟 DirectoryEntry/FileEntry 树调用 `extractDroppedEntries`，输出 `folder/a.txt:1,folder/sub/b.txt:1`，保留相对路径。
+- 测试文件 `template-reg.txt` 已清理；`make build` 通过并重启后端。
+
+## 46. 统一真实后端回归脚本与端到端验证
+
+- 新增 `frontend/scripts/regression.mjs`，运行 `node scripts/regression.mjs`：
+  - 24 项检查全部通过（`ALL PASS (24 checks)`）：登录、newFileTemplate/showSelectMultiple/promptRightCloseButton/clearAll 持久化、文件重命名/删除、递归拖拽条目解析、嵌套目录上传、ZIP 编码预览、实际解压、公开分享创建/建目录/上传/重命名/删除、分享侧栏更新与持久化，结束后清理数据并恢复用户原设置。
+- 浏览器端到端验证实际 drop 事件：模拟 DirectoryEntry 拖入 `browser-drop-dir`，FilesView 递归读取并上传 `browser-drop-dir/dropped.txt`，Toast 显示“已上传“browser-drop-dir/dropped.txt””，后端目录查询确认 `dropped.txt` 存在；测试目录已清理。
+- 回归中修复：showSelectMultiple 对应的 `select-multiple` 菜单处理分支缺失；补上后浏览器点击“多选”可选中全部 7/7 文件。
+
+## 47. 文本预览内联编辑
+
+- `PreviewView` 新增文本编辑能力（原前端 Editor 基础流程）：
+  - 对可修改来源的文本类文件在详情操作区显示“编辑”按钮。
+  - 进入内联编辑：文本卡片切换为 textarea，提供取消/保存操作，保存中禁用重复提交。
+  - 保存调用 `PUT /api/resources` 更新文件内容，更新本地 size/modified 并显示“已保存”Toast。
+  - 错误时 Toast 提示，取消恢复预览。
+- 真实浏览器验证：打开 `hello.txt` 点击编辑，将内容改为 `edited via preview` 并保存，后端 `GET resources?content=true` 返回新内容，Toast 显示“已保存”；随后已恢复原测试内容。
+- `make build` 通过并重启后端。
+
+## 48. 浏览器端到端回归：文件树重命名/删除、上传队列 clearAll、Markdown 预览与编辑
+
+- 修复 `ContextMenu` 触发顺序：先发出 `select` 再关闭，避免父组件在关闭后读取到已清空的上下文（文件树重命名/删除菜单项曾因此无响应）。
+- 浏览器验证文件树右键菜单：打开导航树，对 `tree-reg.txt` 右键重命名，输入新名称后后端出现 `tree-reg-renamed.txt` 且树节点刷新；随后右键删除并确认，后端返回 404 且节点消失。
+- 修复 `UploadQueueDialog` 的 `clearAll` 可用性：传入 `clearAll` 属性，开启设置后即使队列只有暂停/冲突项，“清除已完成”按钮也可点击；验证上传 10 个文件后暂停全部，队列显示 10 个已暂停项，点击清除后全部移除，按钮回到禁用状态。
+- `PreviewView` 新增 Markdown 渲染工具 `src/utils/markdown.js`：支持标题、粗斜体、行内代码、代码块、引用、列表、链接和分割线，输出前进行 HTML 转义与安全 URL 过滤。
+- Markdown 文件打开直接渲染为富文本；点击编辑进入左右分栏的源码/实时预览编辑，取消恢复预览。浏览器验证 `md-reg.md` 渲染标题、粗体、列表，编辑时右侧实时更新，取消后恢复。
+- 测试文件与临时文件已清理，用户设置已恢复；`make build` 通过并重启后端。
+
+## 49. DOCX 文档预览
+
+- 前端新增 `mammoth` 依赖（`mammoth/mammoth.browser`），`PreviewView` 支持 `.docx` 文档预览：
+  - 通过现有原始视图/公开视图 URL 获取 ArrayBuffer，调用 mammoth 转换为 HTML。
+  - 转换结果通过 DOMParser 二次清理：移除 script/style/iframe/object/embed/link/meta、内联事件属性与 `javascript:` URL。
+  - 对话框/预览主体提供居中卡片样式，支持标题、段落、列表、表格、图片和移动端内边距。
+  - 加载与错误状态复用现有 `loadingContent` / `couldNotLoadFileContent` 文本。
+- 使用 Python 构造真实最小 DOCX 并通过浏览器打开：`docx-preview-card` 正常渲染，段落文本为 `DOCX Preview Title` 与 `Hello from real docx file.`，无报错；测试文件已清理，`make build` 通过并重启后端。
+
+## 50. EPUB、3D 模型与 OnlyOffice/WOPI 办公编辑器
+
+- 新增依赖 `@likecoin/epub-ts`、`three`（已有 `mammoth`）。
+- EPUB：
+  - 新增 `EpubPreview.vue`，按需加载 `@likecoin/epub-ts`，分页渲染 EPUB，支持上一页/下一页按钮、键盘左右/PageUp/PageDown 翻页、随主题设置背景/前景/链接颜色、ResizeObserver 自适应和离开时销毁。
+  - `PreviewView` 在 `application/epub` 或 `.epub` 时进入 EPUB 预览。
+  - 真实浏览器验证最小 EPUB：首屏显示 `Chapter One / First page of regression EPUB.`，点击“下一页”后切换为 `Chapter Two / Second page of regression EPUB.`。
+- 3D：
+  - 新增 `ThreePreview.vue`，按需加载 Three.js 与格式加载器，支持 glb/gltf/obj/fbx/stl/ply/dae/3mf/3ds/usdz/usd/usda/usdc/amf/vrml/wrl/vtk/vtp/pcd/xyz/vox/kmz。
+  - 提供 OrbitControls 旋转/缩放/拖拽、自动居中与相机取景、重置视图、自动旋转开关、动画剪辑播放、灯光、响应式尺寸与资源释放。
+  - 真实浏览器验证 ASCII STL：WebGL canvas 正常创建，状态无报错，工具栏显示“重置/自动旋转”，点击自动旋转后 `aria-pressed=true`。
+- OnlyOffice / WOPI：
+  - 新增 `src/utils/office.js`：识别 `disableOnlyOfficeExt`、Collabora WOPI 扩展名、OnlyOffice `onlyOfficeId`；实现 WOPI 深色主题 URL 参数。
+  - 新增 `OfficePreview.vue`：
+    - OnlyOffice：获取 `/api/office/config` 或公开分享 `/public/api/office/config`，加载文档服务器 `.../web-apps/apps/api/documents/api.js`，以 `DocsAPI.DocEditor` 创建编辑器；失败显示错误和重试按钮。
+    - WOPI：获取 `/api/wopi/session`，通过隐藏表单 POST `access_token`/`access_token_ttl` 到编辑器 iframe，监听来源校验后的 `App_LoadingStatus` / `UI_Close` 消息。
+    - 办公编辑器模式下隐藏详情侧栏并占满预览区域。
+- 真实集成验证：
+  - 使用临时本地 OnlyOffice API 桩与 Collabora discovery/WOPI 桩（仅测试环境）配置真实后端 `integrations.office`：
+    - OnlyOffice：浏览器打开真实 DOCX，`globalVars.officeProduct=onlyoffice`、`onlyOfficeUrl` 正确，`DocsAPI.DocEditor` 收到 `document.title=office-reg.docx`、`documentServerUrl=http://127.0.0.1:9099/`，容器渲染桩页面，详情侧栏隐藏。
+    - WOPI：配置 `product: collabora` 后 `globalVars.officeExtensions={docx:"edit"}`，打开同一文件触发 WOPI 表单 POST，桩服务收到包含 `access_token=` 的 POST 请求体，iframe 加载成功。
+  - 恢复原始测试配置并清理所有测试文件；`node scripts/regression.mjs` 再次 `ALL PASS (24 checks)`，`make build` 通过并重启后端。
+
+## 51. HTML 沙箱预览与幻灯片放映
+
+- HTML 预览：
+  - 新增 `src/utils/htmlPreview.js`：DOMParser 清理 HTML，移除 script/iframe/object/embed/form/base/meta 等危险元素与内联事件、`javascript:` 地址，注入禁止脚本与外联的 CSP。
+  - 重写本地图片、音视频、样式表、SVG 引用和 CSS `url()` 为当前来源/公开分享资源地址。
+  - `PreviewView` 对 `.html/.htm/.xhtml`/`text/html` 默认显示沙箱 iframe，仅允许同源被动资源、弹窗与用户触发的顶层导航，不允许脚本；编辑按钮仍可切换源码编辑，取消回预览。
+  - 真实浏览器验证：`html-reg.html` 正确渲染标题，外部同目录 CSS 生效（`rgb(200, 30, 30)`），本地图片重写为 `/api/resources/download?...inline=true`，内嵌脚本未执行且 srcdoc 中无 `<script>`；编辑/取消后恢复 iframe 预览。
+- 幻灯片放映：
+  - 新增 `SlideshowOverlay.vue`，主菜单在目录含图片/视频时显示“开始幻灯片放映”。
+  - 支持图片定时切换、视频播放与结束切换、上一张/下一张、暂停/继续、循环、随机、文件名、包含视频、视频播放到结尾、平移缩放、适应屏幕；设置持久化到 localStorage。
+  - 支持键盘左右键/空格/F/Esc、移动端左右滑动、全屏切换、自动隐藏控制栏与空状态。
+  - 真实浏览器验证：主菜单启动放映显示 `1 / 2` 与 `slide-one.png`，下一页显示 `2 / 2 / slide-two.png`，设置面板显示全部 7 个选项，1 秒定时自动切换及 Esc 关闭正常。
+- 清理测试文件，`make build` 通过并重启后端；`node scripts/regression.mjs` 再次 `ALL PASS (24 checks)`。
+
+## 52. 预览缩略图设置与幻灯片子文件夹搜索
+
+- 外观与体验 → 预览：
+  - 新增图片/视频/音频/办公文档/文件夹/3D 模型 6 个缩略图开关（复用现有翻译），以及 `disablePreviewExt` 扩展名禁用输入。
+  - `previewValue` 默认值为开启（仅显式 `false` 关闭），设置写入用户 `preview` 对象并持久化。
+  - 网格视图新增 `getPreviewUrl`（`/api/resources/preview?size=small&inline=true`）缩略图：图片/视频/音频/办公/文件夹/3D 均按开关和扩展名过滤；图片无后端预览时回退原始内联图。
+  - 真实浏览器验证：设置页显示 6 个预览开关与禁用输入；点击“图像缩略图”后后端 `preview.image=false`；网格中 `preview-reg.png` 缩略图关闭后消失、重新开启后出现且 src 指向 `/api/resources/preview?...size=small&inline=true&key=...`；设置 `disablePreviewExt=.png` 后缩略图隐藏。
+- 幻灯片：
+  - 新增“包含子文件夹”和“最大项目数”设置；开启后调用 `/api/tools/search?query=type:image|type:video&scope=<source>:<path>`，正确合并作用域相对路径与完整路径、去重、截断并显示“显示前 N 个项目”Toast。
+  - 真实浏览器验证：`/Test/slideshow-reg` 仅 1 张图时初始 `1 / 1`，开启包含子文件夹后变为 `1 / 2`（含 `nested/b.png`），最大项目数改为 1 后回到 `1 / 1` 并显示截断 Toast。
+- 新增 `.report/Report_9.md` 记录对照 `frontend_old` 的剩余功能清单；测试文件已清理，`make build` 通过并重启后端。
+
+## 53. 媒体播放器：HLS/转码切换、歌词与自动播放设置
+
+- 新增 `MediaPlayer.vue`，替换视频/音频原始裸标签：
+  - 视频：原生流播放为默认；当服务端 `ffmpegAvailable=true` 且 `/api/settings/media` 返回转码启用及预设列表时，显示 `AdwDropdown` 画质菜单（默认/质量/均衡/省流模式）。
+  - 切换转码预设时 POST `/api/media/transcode/sessions`，使用 `deliveryBaseUrl/index.m3u8` 创建 HLS 会话；Safari 原生 HLS 直连，其余浏览器按需加载 `hls.js` 并 attachMedia。
+  - 会话心跳按 `heartbeatIntervalSec` PATCH 播放位置/暂停状态；切换模式或卸载时 keepalive DELETE 会话并销毁 Hls 实例。
+  - 转码失败（如服务端未启用 ffmpeg 返回 503）显示行内错误与“转码失败: ...”Toast，并自动回退原生播放且尽量恢复播放进度。
+  - 音频：保留原音频卡片布局，新增 `/api/media/lyrics` 歌词加载与可切换歌词面板；`autoplayMedia` 设置同时控制视频/音频自动播放。
+- 外观与体验 → 预览新增“观看时自动播放媒体文件”开关，真实读写 `preview.autoplayMedia`。
+- 真实后端/浏览器验证：
+  - 音频 `audio-reg.mp3` + 同目录 `audio-reg.lrc`：播放器渲染、歌词按钮出现，点击后显示两行歌词；`autoplayMedia` 默认开启时音频带 `autoplay`。
+  - 视频 `video-reg.mp4`：原生播放器正常，无 ffmpeg 时不显示转码菜单。
+  - 通过页面内模拟 `globalVars.ffmpegAvailable=true` 并开启媒体转码设置验证 UI：菜单显示“默认/质量/均衡/省流模式”，选择“质量”后真实后端 `/api/media/transcode/sessions` 返回 503 `transcoding disabled`，播放器显示行内错误和 Toast 并回退原生视频。
+  - `hls.js` 已按需拆包为独立 chunk（`hls-*.js`）；当前测试环境未安装 ffmpeg，因此真实转码切片流播放无法在本地验证，已验证真实后端不可用回退链路。
+- 测试媒体与设置已清理恢复；`make build` 通过并重启后端；`node scripts/regression.mjs` 仍 `ALL PASS (24 checks)`。
+
+## 54. OnlyOffice 调试界面与幻灯片剩余选项
+
+- OnlyOffice 调试界面：
+  - 新增 `OfficeDebugDialog.vue`，使用 AdwDialog 展示基本配置、配置详情、流程步骤和集成状态。
+  - 基本配置包含 OnlyOffice 地址、来源/分享哈希、路径、文件名与浏览器 Origin；配置详情包含文档 key、文件类型、编辑模式、下载 URL、回调 URL 与网络流向。
+  - `OfficePreview` 记录配置检查、配置接收、脚本/服务器连接、编辑器初始化成功或失败步骤；当用户 `debugOffice=true` 或加载失败时自动/手动打开调试对话框。
+  - 外观与体验 → 预览新增“启用 OnlyOffice 调试模式”开关（`debugOffice`）。
+  - 真实后端 + 临时 OnlyOffice 测试桩验证：打开 DOCX 自动弹出“OnlyOffice 调试跟踪”，4 个流程步骤均成功，显示文档 key、docx、edit 模式、下载/回调 URL、正确浏览器 Origin 与成功状态。
+- 幻灯片剩余选项：
+  - 新增“始终放大以填满屏幕”（`enlargeToFill`，关闭时配合适应屏幕保持原始尺寸上限）和“以全屏模式开始”（`startFullscreen`）。
+  - 当前图片切换后预加载下一张图片；进入放映请求 Screen Wake Lock，离开或页面隐藏后释放/恢复。
+  - 真实浏览器验证：设置面板共显示 10 项，新增“始终放大以填满屏幕”“以全屏模式开始”均可见并持久化。
+- 清理测试文件与临时配置，恢复原始测试后端与 `debugOffice=false`；`make build` 通过，统一回归 `ALL PASS (24 checks)`。
+
+## 55. 列表内联文本预览与悬停弹出预览
+
+- 客户端新增 `fetchTextPreview`（`GET /api/resources/preview/text`）与 `getPreviewUrl` 尺寸参数支持。
+- 新增 `InlineTextPreview.vue`：
+  - 网格卡片对 ≤64KB 的常见文本/代码/Markdown/HTML/CSV 等文件通过 IntersectionObserver 懒加载文本预览。
+  - Markdown 使用现有安全渲染器渲染，HTML 去除脚本/样式后提取正文，其余显示等宽纯文本。
+  - 受“办公文档预览”开关、`disablePreviewExt`、搜索状态与视图模式约束。
+- 悬停弹出预览：
+  - 网格卡片带缩略图的项悬停 550ms 后显示浮层，使用 `/api/resources/preview?...&size=xlarge` 加载大图并展示文件名，移出即关闭。
+  - 受“弹出式查看器”（`preview.popup`）开关控制；外观与体验 → 预览新增对应开关，默认开启。
+- 真实后端/浏览器验证：
+  - `inline-reg.md` 网格卡片显示安全 Markdown 预览（标题 `Inline Markdown`、加粗 `bold`），`hello.txt` 显示纯文本预览。
+  - `hover-reg.png` 悬停后出现浮层，`src` 指向 `size=xlarge` 预览接口，图片加载完成且 naturalWidth=1；移出后浮层关闭。
+  - 关闭 `preview.popup` 后悬停不再出现浮层，重新开启后恢复。
+- 测试文件已清理；`make build` 通过并重启后端；`node scripts/regression.mjs` 仍 `ALL PASS (24 checks)`。
+
+## 56. Ace 高级编辑器、编辑偏好与文件夹动态悬停预览
+
+- Ace 编辑器：
+  - 新增 `CodeEditor.vue`，按需加载 `ace-builds`（独立 `ace-*.js` chunk）与对应语言 mode（JavaScript/TypeScript/JSON/Markdown/HTML/XML/CSS/YAML/Python/Go/Shell/SQL/C/C++/Java/Rust/INI/Text）。
+  - 编辑器跟随明暗主题切换（textmate/tomorrow_night），支持 ResizeObserver 自适应、外部内容同步与光标保持。
+  - 替换 `PreviewView` 文本编辑 textarea，支持保存、取消；有未保存修改时取消会弹出 Adwaita AlertDialog“未保存的更改”，可放弃并退出，并注册 `beforeunload` 提示。
+- 编辑偏好：
+  - 新增 `editorConfig`（localStorage 持久化）并在“外观与体验 → 编辑器设置”提供 13 项配置：按键方案 Ace/Vim/Emacs/Sublime/VSCode、Tab 大小、过度滚动、折行、折行缩进、行号栏、行号、相对行号、缩进参考线、固定行号栏宽度、自定义滚动条、自动补全、实时自动补全与重置。
+  - 配置即时应用到 Ace（tabSize、wrap、indentGuides、relativeLineNumbers、scrollPastEnd、keybinding、autocompletion 等）。
+  - 真实浏览器验证：打开 `hello.txt` 进入编辑后出现 Ace 编辑器（行号 + 文本），通过 Ace 修改为 `edited via ace editor` 并保存，后端 `content=true` 返回新内容且显示“已保存”；再次编辑制造修改后点取消，弹出未保存确认对话框，确认放弃后关闭编辑；完整恢复原内容。
+  - 设置页显示编辑器分组（13 个配置项），切换按键方案为 Vim 后 localStorage 记录 `keybinding: "vim"`。
+- 文件夹动态悬停预览：
+  - 外观与体验 → 预览新增“动态预览”（`preview.motionVideoPreview`，默认关闭）开关。
+  - 文件夹悬停浮层每 1.2 秒轮换 `atPercentage`（0/33/66/100）展示多帧封面；视频在开启动态预览后按 0/20/40/60/80 轮换预览帧。
+  - 真实浏览器验证：`hover-folder` 悬停后弹出浮层，img src 从 `atPercentage=0` 切换为 `atPercentage=33`，移出后关闭。
+- 测试目录已清理；`make build` 通过并重启后端；`node scripts/regression.mjs` 仍 `ALL PASS (24 checks)`。
+
+## 57. 音频队列、LRC 逐行歌词、可视化器与 WOPI 调试详情
+
+- 媒体播放器增强：
+  - 音频/视频新增循环播放开关（原生 `loop` 属性）。
+  - 新增播放队列面板：当同目录存在多个音视频文件时显示“队列”按钮，列出当前目录媒体并高亮当前项，点击条目通过路由切换到对应预览文件。
+  - LRC 逐行歌词：解析 `[mm:ss.xx]` 时间戳，监听 `timeupdate` 高亮当前行，点击歌词行跳转到对应时间；无时间戳时保持纯文本歌词显示。
+  - Web Audio 可视化器：音频卡片新增“可视化工具”按钮，创建 AudioContext/Analyser，Canvas 实时绘制 32 条频谱柱并跟随当前强调色；切换或卸载时销毁音频上下文与动画帧。
+- WOPI 调试详情：
+  - `OfficeDebugDialog` 支持 WOPI 会话信息：显示 `WOPI / collabora`、编辑模式、Action URL 与网络流向。
+  - WOPI iframe load 后记录“编辑器初始化成功”步骤；基础配置中 Collabora 产品显示为 `Collabora Online`。
+- 真实后端/浏览器验证：
+  - 上传两个 MP3 与同目录 LRC：按钮显示“循环 / 队列 / 切换歌词 / 可视化工具”；点击歌词后首行高亮，设置 `currentTime=2.2` 并触发 `timeupdate` 后高亮切换为第二行。
+  - 队列面板列出 `audio-reg.mp3`、`audio-reg2.mp3`，当前项为 `audio-reg.mp3`；点击第二项后路由与预览名切换为 `audio-reg2.mp3`。
+  - 循环按钮切换后 `audio.loop=true`；点击可视化工具后 Canvas 正常创建。
+  - 使用 WOPI 测试桩配置后端并开启 `debugOffice`：调试对话框显示 WOPI 会话 product/mode/actionUrl，步骤包含“编辑器初始化成功”，WOPI iframe 正常加载。
+- 测试文件清理、后端恢复原始配置；`make build` 通过并重启；`node scripts/regression.mjs` 仍 `ALL PASS (24 checks)`。
+
+## 58. 视频手势区、拖动进度预览与完整播放模式
+
+- 视频手势：
+  - 视频上方覆盖手势层（避开原生控制栏），点击左/右 1/3 区域快退/快进 10 秒并显示 `-10s`/`+10s` 指示；点击中间区域播放/暂停并显示状态指示。
+  - 在视频上横向拖动进入拖动预览态：暂停播放，显示目标时间，若文件有预览能力则通过 `atPercentage` 请求 `large` 帧预览图，松手后跳转到对应时间。
+  - 指针捕获增加异常保护，兼容不支持 pointer capture 的环境。
+- 播放模式：
+  - 媒体播放器新增 AdwDropdown 播放模式菜单：播放全部一次、循环播放全部、随机播放全部、单曲循环。
+  - 单曲循环映射原生 `loop`；播放结束事件根据队列和模式自动切换下一项、随机项或停止。
+- 真实后端/浏览器验证：
+  - 上传两个真实 MP4，打开视频后手势层和 4 项播放模式菜单正常。
+  - 左侧区域点击显示 `-10s` 指示（当前 0 秒时保持在 0）；中间点击在播放/暂停间切换。
+  - 横向拖到 75% 时出现拖动预览浮层并显示 `0:03`，松手后 `currentTime` 跳到约 3.75 秒（总长 5 秒）且浮层关闭。
+  - 选择“单曲循环”后 `video.loop=true`；队列面板列出 `video-reg.mp4`、`video-reg2.mp4`。
+  - 当前测试视频无后端预览帧（无 ffmpeg），因此拖动预览图片分支需在具备 ffmpeg/预览能力的部署中验证；时间/跳转交互已真实验证。
+- 测试文件已清理；`make build` 通过并重启后端；`node scripts/regression.mjs` 仍 `ALL PASS (24 checks)`。
+
+## 59. 五段均衡器、歌词锁定与回归/验证脚本
+
+- 音频均衡器：
+  - 新增 5 段 BiquadFilter（60 Hz / 230 Hz / 910 Hz / 3.6 kHz / 14 kHz）均衡器，增益范围 -12…+12 dB，支持重置。
+  - 音频按钮区新增 `EQ` 按钮，面板内提供 5 个滑杆与 dB 数值；设置持久化到 `filebrowser:audio-eq`。
+  - 复用 Web Audio 音频图：AudioContext → MediaElementSource → 5 个滤波器 → Analyser → destination；可视化器与均衡器共享同一音频图，打开可视化或非零均衡时自动接入。
+- 移动端歌词交互：
+  - 歌词面板新增“锁定歌词/解锁歌词”切换，锁定后当前行变化不再自动滚动；解锁时随 `currentLyricIndex` 自动将当前行滚入视野。
+  - LRC 当前行高亮与点击跳转保持可用。
+- 真实浏览器验证：
+  - 音频加载 LRC 后点击歌词显示定时行；点击锁定按钮 `aria-pressed=true` 且文案变为“解锁歌词”。
+  - 点击 EQ 打开 5 段面板，显示 60 Hz/230 Hz/910 Hz/3.6 kHz/14 kHz；将第一段设为 6 后显示 `+6 dB` 且 localStorage 写入 `[6,0,0,0,0]`；点击重置恢复 `0 dB` 与全零数组。
+  - 可视化器按钮与新音频图兼容，页面无未捕获错误。
+- 统一脚本：
+  - 新增 `frontend/scripts/verify-hls.sh`：检查 ffmpeg，若存在则生成测试 MP4、开启转码、创建 HLS 会话、轮询 m3u8 并校验首个分片下载，再清理恢复。当前环境执行结果为 `BLOCKED: ffmpeg is not installed or not on PATH`，退出码 2，已明确记录环境限制。
+  - 新增 `frontend/scripts/browser-regression.mjs`：基于 `playwright-core`，覆盖登录、LRC/歌词锁定、5 段 EQ、视频拖动预览、播放模式菜单、幻灯片选项、编辑器设置分组、Ace 保存与页面错误检查；无 Chromium 时给出明确 `BLOCKED` 信息。当前环境未找到 Chromium/Chrome 可执行文件，脚本通过 `node --check` 语法检查并以退出码 2 报告阻塞；本轮交互由内置浏览器逐项真实验证。
+- `make build` 通过并重启后端；`node scripts/regression.mjs` 仍 `ALL PASS (24 checks)`。
+
+## 60. 真实 Chromium/ffmpeg 回归执行与 HLS 播放验证
+
+- 环境准备（仅测试临时目录）：
+  - 下载静态 ffmpeg 7.0.2 到 `/tmp/opencode/ffmpeg-static`（含 ffmpeg/ffprobe）。
+  - 通过 Playwright 下载 Chromium 到 `/tmp/opencode/ms-playwright`。
+  - 使用临时配置 `/tmp/opencode/fb-ffmpeg-test.yaml` 启动真实后端（`integrations.media.ffmpegPath` 指向静态 ffmpeg，`skipHwCheck=true`），`globalVars.ffmpegAvailable=true`。
+- Playwright 浏览器回归：
+  - 执行 `CHROME_BIN=/tmp/opencode/ms-playwright/chromium-1260/chrome-linux64/chrome node scripts/browser-regression.mjs`。
+  - 首轮运行捕获并修复真实运行时缺陷：`CodeEditor` 动态主题 import 被 Vite 保留为裸模块说明符，改为静态分别 import `theme-tomorrow_night.js` / `theme-textmate.js`。
+  - 修复后结果：`ALL BROWSER PASS (14 checks)`，覆盖登录、LRC 定时歌词、歌词锁定、5 段 EQ、视频拖动预览、播放模式菜单、幻灯片全屏/放大选项、编辑器设置、Ace 保存与无未捕获页面错误。
+- HLS 转码验证：
+  - `PATH=/tmp/opencode/ffmpeg-static:$PATH bash scripts/verify-hls.sh` 两次成功：
+    - 会话 `99eca2c2...`、`58fe0681...` 均输出 `PASS: HLS session ... produced playlist and segment (43331 bytes).`
+    - 修复脚本对播放列表内绝对分片路径（`/api/media/transcode/sessions/.../seg/...`）的拼接，并在清理时删除会话。
+  - 真实浏览器 HLS 播放：上传 `hls-browser.mp4`，开启媒体转码后选择“质量”：
+    - 网络记录显示 POST `/api/media/transcode/sessions` 201、`index.m3u8` 200、`init.m4s` 200/206、`seg/00000.m4s` 200/206。
+    - 视频元素 `readyState=4`、`duration=5.066666`、`videoWidth=640`，界面无错误提示/Toast，播放模式显示“质量”。
+- 恢复原始测试配置并清理测试文件；`node scripts/regression.mjs` 仍 `ALL PASS (24 checks)`。
+
+## 61. 播放速度、字幕/字幕样式、可视化器高级设置
+
+- 播放速度：
+  - 视频与音频播放器新增速度菜单：0.5× / 0.75× / 1× / 1.25× / 1.5× / 2×，切换即时写入 `media.playbackRate`。
+  - 28 个 locale 同步新增 `player.speed` 翻译并校验 key 集合一致。
+- 字幕：
+  - 视频加载时请求 `/api/media/metadata` 获取字幕轨，再通过 `/api/media/subtitles` 拉取 WebVTT 内容并生成本地 Blob URL。
+  - 视频工具栏新增字幕轨菜单（关闭/轨道名）与字幕大小菜单（S/M/L/XL）；切换轨时直接设置 `video.textTracks[i].mode = showing/disabled`。
+  - 字幕大小持久化到 `filebrowser:caption-size`，通过 `video::cue` 对应 class 控制字号。
+- 可视化器高级设置：
+  - 新增 `filebrowser:visualizer` 持久化配置与设置面板：条形数量 8–64、FFT 大小 64–2048、最小/最大频率、平滑度、显示峰值、显示刻度、恢复默认。
+  - 绘制逻辑按频率范围映射频段（支持峰值的衰减保持与网格刻度），设置变化实时更新 Analyser 与 Canvas。
+  - 仅在可视化器开启时显示设置入口，避免多余按钮。
+- 移动端歌词细节：
+  - 歌词滚动容器启用平滑滚动与移动端宽度/最大高度约束；保持锁定/解锁行为。
+- 回归：
+  - 扩展 `scripts/browser-regression.mjs` 覆盖可视化器设置持久化、播放速度、字幕启用、字幕大小，实际使用临时 Chromium 执行结果：`ALL BROWSER PASS (20 checks)`。
+  - 使用临时静态 ffmpeg 后端重新执行 `scripts/verify-hls.sh` 成功：`PASS: HLS session 7895bedc... produced playlist and segment (43331 bytes).`
+  - 恢复原始后端并清理测试文件；`node scripts/regression.mjs` 仍 `ALL PASS (24 checks)`。
+
+## 62. 完整浏览器回归扩展与最终差异审计
+
+- 扩展 `frontend/scripts/browser-regression.mjs`：
+  - 新增加固件：HTML/CSS 沙箱页、最小 EPUB、ASCII STL、最小 DOCX；新增公开分享侧栏/信息弹窗、预览设置分组、HTML/EPUB/3D/DOCX 预览检查。
+  - 支持 `FB_EXPECT_OFFICE=onlyoffice|collabora` 针对配置了 Office 测试桩的后端额外验证调试对话框、产品类型与文档名。
+  - 普通后端运行：`ALL BROWSER PASS (33 checks)`。
+  - OnlyOffice 测试桩后端运行：`ALL BROWSER PASS (36 checks)`。
+  - WOPI/Collabora 测试桩后端运行：`ALL BROWSER PASS (36 checks)`。
+  - EPUB/DOCX fallback 在 Office 配置下会被后端判定为 Office 文件（与原前端优先级一致），条件用例在 Office 模式下改由 Office 调试用例覆盖。
+- 最终重跑：
+  - `PATH=/tmp/opencode/ffmpeg-static:$PATH bash scripts/verify-hls.sh`：`PASS ... produced playlist and segment (43331 bytes).`
+  - 恢复原始后端后 `node scripts/regression.mjs`：`ALL PASS (24 checks)`。
+- 新增最终差异清单 `.report/Report_10.md`，列出已完整迁移项、剩余行为/视觉细节差异与范围外能力。
+
+## 63. EPUB 目录/CFI 持久化与随机 Ken Burns
+
+- EPUB：
+  - `EpubPreview` 通过 `book.loaded.navigation` 读取目录并展平层级，新增可切换目录侧栏与底部导航“目录”按钮。
+  - 点击目录项调用 `rendition.display(href)` 跳转并关闭侧栏。
+  - 监听 `relocated` 事件，将当前位置 CFI 以 `#epubcfi=...` 写入 URL（replaceState 防历史污染）；打开页面时读取 hash 并优先恢复到该位置。
+  - 28 locale 新增 `ui.tableOfContents` 翻译并校验 key 集合一致。
+  - 浏览器回归：EPUB 首屏 Chapter One → 下一页 Chapter Two → 打开目录点击 Chapter 1 回到 Chapter One → 下一页到 Chapter Two → 等待 CFI 写入 URL → reload 后仍恢复 Chapter Two。
+- 幻灯片：
+  - Ken Burns 改为每张图片切换时生成随机 `--kb-x/--kb-y/--kb-scale/--kb-duration`，动画使用随机平移缩放参数，持续时间跟随设置时长。
+- 回归重跑：
+  - `browser-regression.mjs` 普通后端：`ALL BROWSER PASS (34 checks)`（新增 EPUB 目录与 CFI 恢复）。
+  - 真实静态 ffmpeg 下 `verify-hls.sh`：`PASS: HLS session 5ae22d53... produced playlist and segment (43331 bytes).`
+  - 恢复原始后端后 `scripts/regression.mjs`：`ALL PASS (24 checks)`。
+
+## 64. Markdown 公式/代码高亮、编辑器统计、JSON 格式化与滚动同步
+
+- Markdown：
+  - 引入 `katex` 与 `highlight.js/lib/common`；`markdown.js` 支持行内 `$...$`、单行/多行 `$$...$$` 公式渲染，以及 fenced code 按语言高亮（带语言 class 与主题配色）。
+  - 代码段/公式在行内渲染中先占位保护，避免被强调/链接正则破坏。
+- 编辑器增强：
+  - 编辑时显示行数/词数/字符数统计（`editor.stats.*`）。
+  - `.json` 文件编辑工具栏显示“JSON 格式”按钮，使用 `JSON.parse`/`JSON.stringify(..., null, 2)` 格式化并提示成功/错误。
+  - Ace `changeScrollTop` 事件输出滚动比例，Markdown 分栏编辑时同步右侧预览滚动位置。
+- 浏览器回归扩展：
+  - 新增 Markdown 公式/代码高亮夹具与 JSON 夹具检查：
+    - 行内与块级 KaTeX 节点数量 ≥2；代码高亮 `.hljs-keyword` 存在。
+    - 编辑器统计存在并显示数字。
+    - 将 `{"b":2,"a":1}` 格式化后得到多行缩进 JSON。
+  - 实际执行：
+    - 普通后端：`ALL BROWSER PASS (40 checks)`。
+    - OnlyOffice 桩后端：`ALL BROWSER PASS (38 checks)`。
+    - WOPI/Collabora 桩后端：`ALL BROWSER PASS (38 checks)`。
+  - HLS：`PASS: HLS session 951a0d61... produced playlist and segment (43331 bytes).`
+  - API：`ALL PASS (24 checks)`。
+
+## 65. Markdown 编辑工具栏与“保存并退出”分支
+
+- Markdown 编辑工具栏：
+  - `CodeEditor` 新增并暴露 `wrapSelection`、`prefixLines`、`insertSnippet`、`undo`、`redo`，支持选区包裹、按行前缀与片段插入。
+  - Markdown 编辑态新增工具栏按钮：加粗、斜体、删除线、标题、引用、项目符号列表、编号列表、行内代码、代码块、链接、行内公式、块级公式、撤销、重做；所有按钮均带本地化 aria-label/title。
+- 保存并退出：
+  - `AlertDialog` 新增 `altLabel` 与 `alt` 事件，支持三按钮确认布局。
+  - 未保存修改对话框现在提供“取消 / 保存并退出 / 放弃并退出”；保存调用 `saveEdit`，成功后离开编辑器并返回目录，失败则停留在编辑器。
+- 浏览器回归扩展并重跑：
+  - 普通后端：`ALL BROWSER PASS (43 checks)`（新增 Markdown 工具栏插入与保存并退出检查）。
+  - OnlyOffice 桩后端：`ALL BROWSER PASS (40 checks)`。
+  - WOPI/Collabora 桩后端：`ALL BROWSER PASS (40 checks)`。
+  - HLS：`PASS: HLS session 31b9254d02ee77409f58059bf401d6bd produced playlist and segment (43331 bytes).`
+  - API：`ALL PASS (24 checks)`。
+
+## 66. 3D glTF 外部资源解析与回归调整
+
+- `ThreePreview` 新增 LoadingManager URL 重写：
+  - 对 glTF `.bin` 缓冲、纹理、贴图等相对/绝对资源引用解析为同源文件 API URL；支持同目录 sibling、`textures/` 子目录回退、根路径、`..` 归一化、Windows 盘符路径剥离与 API URL 中 `file` 参数提取。
+  - 加载前读取模型父目录列表用于同名文件/`textures` 目录判断；有 `viewToken` 时用 `/api/resources/view?...&viewToken=...`，否则走 inline 资源 URL。
+  - GLTF/OBJ/FBX/Collada/3MF/TDS/AMF/VRML/KMZ 加载器共用该 LoadingManager。
+- 浏览器回归：
+  - 新增真实 glTF + 外部 `browser-reg-tri.bin` 夹具；断言 canvas 渲染、无错误状态，并通过 Performance Resource 记录确认 `browser-reg-tri.bin` 经文件 API 加载。
+  - 修正回归脚本条件包裹，使 Markdown/JSON 检查在 Office 模式下也始终执行，仅 EPUB/DOCX fallback 在 Office 模式下跳过。
+  - 普通后端：`ALL BROWSER PASS (46 checks)`。
+  - OnlyOffice 桩后端：`ALL BROWSER PASS (48 checks)`。
+  - WOPI/Collabora 桩后端：`ALL BROWSER PASS (48 checks)`。
+  - HLS：`PASS: HLS session 4495806c9b8029dbe491e950078b008e produced playlist and segment (43331 bytes).`
+  - API：`ALL PASS (24 checks)`。
+
+## 67. PWA 安装、原生系统分享、SSE 实时状态与 Halloween 事件主题
+
+- PWA：
+  - 新增 `utils/pwaInstall.js`，在 `main.js` 初始化 `beforeinstallprompt`/`appinstalled` 监听并维护响应式安装可用状态。
+  - 主菜单在可安装时显示“安装应用”，触发 `promptInstall()`；standalone 模式自动隐藏。
+- 原生系统分享：
+  - 新增 `utils/nativeShare.js`：支持 `navigator.share` 文件字节分享与下载链接回退，捕获用户取消。
+  - 单文件/单目录上下文菜单在 `canNativeShare()` 时显示“通过系统分享”，分享失败 Toast 提示；新增 28 locale `ui.systemShare` 翻译。
+- SSE 实时通知：
+  - 新增 `utils/realtime.js`：登录后连接 `/api/events?sessionId=...`，处理 open/error/reconnect、`acknowledge`、`sourceUpdate`、`fileWatch`、`onlyOfficeLog`、`notification`（服务器关闭 Toast）、心跳与重连提示。
+  - 连接成功时在侧栏账户按钮显示实时状态圆点；登出/卸载时断开并清理重连定时器。
+  - 保留 `fileWatchEvent` / `onlyOfficeLogEvent` / `sourceUpdateEvent` 自定义事件兼容。
+- Halloween 事件主题：
+  - 主题列表新增 Halloween；应用时设置 `data-theme=dark` 与 `html.halloween-theme`，主题色/背景氛围渐变，并渲染 `HalloweenLightning` 闪电/闪光效果（尊重 reduced-motion）。
+  - `Appearance` 主题变更同步写入后端 `darkMode=dark`。
+- 浏览器回归新增：
+  - 合成 `beforeinstallprompt` 后主菜单出现“安装应用”，点击触发 `prompt`。
+  - 登录后 `.realtime-status-dot` 可见（SSE 已建立）。
+  - 上下文菜单显示“通过系统分享”，模拟 `navigator.share` 收到下载 URL。
+  - 选择 Halloween 后 `html.halloween-theme` 与 `.halloween-lightning` 存在，再恢复跟随系统。
+- 回归结果：
+  - 普通后端：`ALL BROWSER PASS (52 checks)`。
+  - OnlyOffice 桩后端：`ALL BROWSER PASS (54 checks)`。
+  - WOPI/Collabora 桩后端：`ALL BROWSER PASS (54 checks)`。
+  - HLS：`PASS: HLS session a73f444f5e1063da5035d8307d881e44 produced playlist and segment (43331 bytes).`
+  - API：`ALL PASS (24 checks)`。
+
+## 68. 字幕背景样式、均衡器预设、幻灯片搜索/路由启动与双层交叉淡化、网格代码高亮
+
+- 字幕样式：
+  - 在前缀尺寸 S/M/L/XL 外新增字幕背景样式 Dark/Light/None，持久化 `filebrowser:caption-style`，通过 `caption-style-*` class 与 `video::cue` 控制背景/文字阴影。
+- 均衡器预设：
+  - EQ 面板新增 Flat/Bass/Vocal/Treble 预设按钮，直接写入 5 段增益并持久化到 `filebrowser:audio-eq`。
+- 幻灯片：
+  - 搜索状态下也可从主菜单启动幻灯片（使用当前搜索结果媒体集合）。
+  - 支持 `/files/<source>/<path>?slideshow=1` 直接打开放映。
+  - 图片切换改为双层结构：新图进入非活动层后设为 active，CSS opacity 0.45s 过渡，旧层过渡结束后隐藏；Ken Burns 随机参数与视频分支保持。
+- 网格内联代码高亮：
+  - `InlineTextPreview` 对 JS/TS/JSON/CSS/HTML/XML/YAML/Python/Go/Shell/SQL/C/C++/Java/Rust 等使用 highlight.js 渲染，保留纯文本回退。
+- 浏览器回归扩展并重跑：
+  - 普通后端：`ALL BROWSER PASS (58 checks)`（新增 EQ 预设、字幕背景 Light、?slideshow=1 + crossfade layer、网格 JS 代码高亮）。
+  - OnlyOffice 桩后端：`ALL BROWSER PASS (60 checks)`。
+  - WOPI/Collabora 桩后端：`ALL BROWSER PASS (60 checks)`。
+  - HLS：`PASS: HLS session e37d01e214ba7412c592af45e6dc64f7 produced playlist and segment (43331 bytes).`
+  - API：`ALL PASS (24 checks)`。
+
+## 69. 逐字歌词、可视化器配色/声道分离与幻灯片起始文件
+
+- 逐字歌词：
+  - LRC 解析为每行生成 `words` 时间片：支持 Enhanced LRC `<mm:ss.xx>` 词级时间戳，无词级时间戳时按行时间区间均匀分配到 token（保留尾部空格）。
+  - 歌词行用可高亮 word span 渲染，随 `timeupdate` 更新 `currentTimeSec`，区分已唱/当前词样式（强调色、下划线、粗体、渐变透明度）。
+- 可视化器：
+  - 新增 Color（Accent/Blue/Green/Orange/Purple/Rainbow）与 Channels（Mono/Stereo）设置并持久化。
+  - Stereo 模式通过 ChannelSplitter 创建左右声道双 Analyser，左右半区分别绘制并支持各自峰值保持；Rainbow 按条形索引生成 HSL 渐变色。
+  - 设置变化同步所有 Analyser 的 fftSize/smoothing，并重置峰值缓存。
+- 幻灯片：
+  - 支持 `?slideshow=1&start=<filename>`，打开后定位到指定媒体文件；与搜索集合/普通目录启动兼容。
+- 浏览器回归扩展并重跑：
+  - 普通后端：`ALL BROWSER PASS (61 checks)`（新增歌词词级 span/sung 高亮、可视化器 Green+Stereo 持久化、幻灯片起始文件）。
+  - OnlyOffice 桩后端：`ALL BROWSER PASS (63 checks)`。
+  - WOPI/Collabora 桩后端：`ALL BROWSER PASS (63 checks)`。
+  - HLS：`PASS: HLS session 840c5310daeb09f1c5c5ab1a031fa6a2 produced playlist and segment (43331 bytes).`
+  - API：`ALL PASS (24 checks)`。
+
+## 70. 字幕字体/边距、歌词字号/偏移、队列拖拽与触屏长按 2×
+
+- 字幕样式：
+  - 新增字幕字体（Sans/Serif/Mono）与位置边距（High/Medium/Low），与背景 Dark/Light/None、字号 S/M/L/XL 组合。
+  - 字体/边距持久化 `filebrowser:caption-font` / `filebrowser:caption-margin`；边距通过设置 WebVTT cue `snapToLines=false` 与 `line`（70/80/88）调整位置。
+- 歌词样式：
+  - 歌词面板新增字号 S/M/L/XL 与时间偏移 -2.0…+2.0s 控件，持久化 `filebrowser:lyrics-style`；偏移应用于 LRC 当前词/行计算。
+- 播放队列与手势：
+  - 音频与视频播放队列条目支持原生 HTML5 拖拽重排（dragstart/dragover/drop），本地队列顺序实时更新。
+  - 视频手势层支持触摸长按 500ms 临时 2× 播放，松手恢复当前设定速度；移动超过 8px 取消长按。
+- 浏览器回归扩展并重跑：
+  - 新增歌词字号 L/偏移 0.5s 持久化、触屏长按 2× 临时加速/恢复、字幕 Serif+Low 字体/边距、播放队列拖拽交换检查。
+  - 普通后端：`ALL BROWSER PASS (65 checks)`。
+  - OnlyOffice 桩后端：`ALL BROWSER PASS (67 checks)`。
+  - WOPI/Collabora 桩后端：`ALL BROWSER PASS (67 checks)`。
+  - HLS：`PASS: HLS session 54e45c97d13104a298c5a24b72ef329c produced playlist and segment (43331 bytes).`
+  - API：`ALL PASS (24 checks)`。

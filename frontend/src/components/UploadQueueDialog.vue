@@ -12,6 +12,7 @@ import { formatBytes } from '../utils/format.js'
 const props = defineProps({
   open: { type: Boolean, default: false },
   items: { type: Array, default: () => [] },
+  clearAll: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
@@ -42,7 +43,7 @@ watch(
 
 const canPauseAll = computed(() => props.items.some((item) => item.status === 'uploading' || item.status === 'pending'))
 const canResumeAll = computed(() => !canPauseAll.value && props.items.some((item) => item.status === 'paused'))
-const hasClearable = computed(() => props.items.some((item) => ['completed', 'error', 'cancelled'].includes(item.status)))
+const hasClearable = computed(() => props.items.some((item) => ['completed', 'error', 'cancelled'].includes(item.status) || (props.clearAll && ['paused', 'conflict'].includes(item.status))))
 
 function close() {
   emit('update:open', false)

@@ -22,7 +22,7 @@ const dialogRef = ref(null)
 const iconFailed = ref(false)
 const cacheVersion = computed(() => encodeURIComponent(globalVars.version || '1'))
 const iconUrl = computed(() => {
-  const raw = `${globalVars.baseURL}app-icon.svg`
+  const raw = `${globalVars.baseURL}public/static/app-icon.svg`
   const sep = raw.includes('?') ? '&' : '?'
   return iconFailed.value
     ? `${globalVars.baseURL}public/static/favicon.svg?v=${cacheVersion.value}`

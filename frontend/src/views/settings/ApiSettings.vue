@@ -5,6 +5,7 @@ import AdwDialog from '../../components/AdwDialog.vue'
 import HeaderBar from '../../components/HeaderBar.vue'
 import AppIcon from '../../components/AppIcon.vue'
 import BoxedList from '../../components/BoxedList.vue'
+import AdwDropdown from '../../components/AdwDropdown.vue'
 import SwitchRow from '../../components/SwitchRow.vue'
 import LoadingSpinner from '../../components/LoadingSpinner.vue'
 import AlertDialog from '../../components/AlertDialog.vue'
@@ -35,6 +36,11 @@ const form = reactive({
   customize: false,
   permissions: { admin: false, share: false, api: false, realtime: false },
 })
+
+const durationUnitOptions = computed(() => [
+  { value: 'days', label: t('time.days') },
+  { value: 'months', label: t('ui.months30Days') },
+])
 
 const permissionDefs = computed(() => [
   { key: 'admin', label: t('settings.permissions.admin'), description: t('ui.permissionAdminDescription') },
@@ -286,10 +292,11 @@ onMounted(load)
               <span class="field-label">{{ t('ui.duration') }}</span>
               <div class="settings-inline-fields">
                 <input v-model.number="form.amount" class="entry settings-number-entry" type="number" min="1" spellcheck="false" />
-                <select v-model="form.unit" class="entry" :aria-label="t('ui.durationUnit')">
-                  <option value="days">{{ t('time.days') }}</option>
-                  <option value="months">{{ t('ui.months30Days') }}</option>
-                </select>
+                <AdwDropdown
+                  v-model="form.unit"
+                  :options="durationUnitOptions"
+                  :aria-label="t('ui.durationUnit')"
+                />
               </div>
             </div>
           </BoxedList>

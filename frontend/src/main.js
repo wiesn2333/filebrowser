@@ -6,6 +6,9 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/components.css'
 import './styles/app.css'
+import { initPwaInstall } from './utils/pwaInstall.js'
+
+initPwaInstall()
 
 const app = createApp(App)
 app.use(i18n)

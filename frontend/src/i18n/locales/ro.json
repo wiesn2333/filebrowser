@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Buclă",
     "captionSize": "Dimensiunea subtitrărilor",
+
+    "speed": "Viteză",
     "playbackMode": "Redare",
     "clearQueue": "Golește coada",
     "LoopSingle": "Repetare unică",
@@ -1658,6 +1660,9 @@
     "source": "Sursă",
     "chooseSourceFirst": "Alegeți mai întâi o sursă.",
     "filters": "Filtre",
+    "halloweenTheme": "Temă Halloween",
+    "systemShare": "Partajează prin sistem",
+    "tableOfContents": "Cuprins",
     "anyType": "Orice tip",
     "copiedItem": "“{name}” copiat",
     "administration": "Administrare",

@@ -286,3 +286,43 @@ HeaderBar 在源码中：
 - **组件实现一致性：不足，存在明显的“同一组件多套实现”和“基础样式被页面样式覆盖”。**
 - **当前状态更适合称为“Libadwaita 风格的 Web 还原”，而不是“严格按 Libadwaita 组件体系实现”。**
 - 建议先完成 P0 的 Button / Entry / Popover-Dropdown 统一，这是后续所有样式与交互一致性的基础。
+
+---
+
+## 8. 第一轮样式修复记录
+
+已按审计结果完成以下修复：
+
+- 删除 `app.css` 中重复的 `.entry` 定义与 `.field-row .entry` 覆盖，恢复 `components.css` 中与 Libadwaita `_entries.scss` 一致的 Entry 背景/focus ring 行为。
+- 删除已移除功能的死样式：
+  - `[data-tooltip]` 相关 CSS（components.css 与 app.css）
+  - `.file-list.compact`、`.file-grid.icons`、`.file-grid.gallery` 旧视图模式样式
+  - `.sort-menu-button`、`.view-dropdown-button`、`.sidebar-user`、旧 `.upload-queue-button` 残留样式
+- 统一 `.switch-row` 与 `.combo-row` 的 hover/active 状态到 `--view-hover-color` / `--view-active-color`。
+- Alert Dialog 宽度从 420px 调整为 396px 以内更接近 Libadwaita：`min(372px, calc(100vw - 24px))`。
+- 为 `.btn` 增加 `suggested-action` / `destructive-action` 标准 Libadwaita 命名别名，与现有 `.suggested` / `.destructive` 共用同一套颜色公式。
+- `make build` 通过并已重启后端验证。
+
+剩余待继续统一项：
+
+- 16 处原生 `<select>` 与 `ComboRow` / `AdwDropdown` / 自定义 Popover 仍并存，需要继续统一为单一 Dropdown/Popover 组件。
+- 26 个 AdwDialog 使用点仍各自实现 body/间距，`InputDialog` 与 `PasswordPrompt` 仍重复，后续可收拢到统一 ActionDialog/AlertDialog 基座。
+- 原生 checkbox 与 `SwitchRow` 仍并存，需要统一 CheckButton 原语。
+
+## 9. 第二轮组件统一修复
+
+- **原生 select 全部移除**：16 处 `<select class="entry">` 全部替换为统一 `AdwDropdown`，覆盖 Shares 过滤、API 时长、用户登录方式/配额计量、用户默认值、分享编辑/默认值、访问规则、媒体编码器后端、配额、搜索过滤；当前源码 `grep <select` 数量为 0。
+- **CheckButton 原语**：
+  - 新增 `CheckButton.vue`（role=checkbox、支持 boolean 与数组多选、row 变体、键盘焦点样式）。
+  - 替换设置页、分享编辑、组/用户编辑、搜索过滤、高级搜索中的全部原生 checkbox；当前 `<input type="checkbox">` 数量为 0。
+  - 修复 CheckButton 未选中时指示环颜色被 accent-fg 白色污染的问题，改用 window-fg 15%/20% trough 色。
+- **Dialog 统一**：
+  - `PasswordPrompt` 改为复用 `InputDialog`（支持 message/error/autocomplete/trim/confirmDisabled），删除重复的 HeaderBar/BoxedList 实现。
+  - `AlertDialog` 结构与类名对齐 Libadwaita：`.message-area` / `.response-area`，宽度 372px。
+- **Popover 表面统一**：
+  - 统一 menu-popover / combo-popover / search-filters-popover / adw-dropdown-popover / context-menu 的 padding(8px)、圆角、背景与阴影 token。
+  - 统一 combo-option / adw-dropdown-option 的 32px 行高、9px 圆角与 selected 背景。
+- **按钮度量统一**：
+  - 去掉一组零散 icon-button 尺寸（26/30px），统一到 28px；tree-expand 统一 24px。
+  - `.btn` 带图标时按 Libadwaita image-text-button 使用 9px 水平 padding。
+- **验证**：`make build` 通过；真实浏览器验证搜索过滤 popup 内 2 个 CheckButton、0 个原生 select，AdwDropdown 选择后 label 更新、CheckButton 点击后 aria-checked=true 且 accent 背景生效。

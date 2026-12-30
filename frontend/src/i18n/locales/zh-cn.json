@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "循环",
     "captionSize": "字幕大小",
+
+    "speed": "速度",
     "playbackMode": "播放",
     "clearQueue": "清空队列",
     "LoopSingle": "单曲循环",
@@ -1658,6 +1660,9 @@
     "source": "来源",
     "chooseSourceFirst": "请先选择来源。",
     "filters": "筛选条件",
+    "halloweenTheme": "万圣节主题",
+    "systemShare": "通过系统分享",
+    "tableOfContents": "目录",
     "anyType": "任意类型",
     "copiedItem": "已复制“{name}”",
     "administration": "管理",

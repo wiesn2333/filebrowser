@@ -45,6 +45,7 @@ import networkServer from '../icons/network-server.svg'
 import next from '../icons/next.svg'
 import offline from '../icons/offline.svg'
 import openMenu from '../icons/open-menu.svg'
+import viewMoreHorizontal from '../icons/view-more-horizontal.svg'
 import panDown from '../icons/pan-down.svg'
 import panEnd from '../icons/pan-end.svg'
 import panUp from '../icons/pan-up.svg'
@@ -121,6 +122,7 @@ const ICONS = {
   next,
   offline,
   'open-menu': openMenu,
+  'view-more-horizontal': viewMoreHorizontal,
   'pan-down': panDown,
   'pan-end': panEnd,
   'pan-up': panUp,

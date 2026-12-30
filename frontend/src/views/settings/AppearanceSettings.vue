@@ -10,6 +10,7 @@ import { getSelf, getUserDefaults, updateSelf } from '../../api/admin.js'
 import { locales } from '../../i18n/locales.js'
 import { setLocale as applyUiLocale } from '../../i18n/index.js'
 import { cloneDeep } from './helpers.js'
+import { editorConfig, resetEditorConfig } from '../../utils/editorConfig.js'
 
 const props = defineProps({
   theme: { type: String, default: 'system' },
@@ -24,6 +25,38 @@ const enforced = ref({})
 const loading = ref(false)
 
 const themeOptions = computed(() => THEMES.map((item) => ({ value: item.id, label: t(item.label) })))
+const accentOptions = computed(() => ACCENTS.map((item) => ({ ...item, label: t(item.label) })))
+const keybindingOptions = computed(() => [
+  { value: 'ace', label: t('editor.settings.keybinding.ace') },
+  { value: 'vim', label: t('editor.settings.keybinding.vim') },
+  { value: 'emacs', label: t('editor.settings.keybinding.emacs') },
+  { value: 'sublime', label: t('editor.settings.keybinding.sublime') },
+  { value: 'vscode', label: t('editor.settings.keybinding.vscode') },
+])
+const overscrollOptions = computed(() => [
+  { value: '0', label: t('editor.settings.overscroll.none') },
+  { value: '0.5', label: t('editor.settings.overscroll.half') },
+  { value: '1', label: t('editor.settings.overscroll.full') },
+])
+const wrapIndentOptions = computed(() => [
+  { value: 'none', label: t('editor.settings.wrapIndent.none') },
+  { value: 'aligned', label: t('editor.settings.wrapIndent.aligned') },
+  { value: 'extra', label: t('editor.settings.wrapIndent.extra') },
+])
+const tabSizeOptions = computed(() => [2, 4, 8].map((value) => ({ value: String(value), label: String(value) })))
+
+function onEditorSelect(key, value) {
+  editorConfig[key] = value
+}
+
+function onEditorOverscroll(value) {
+  editorConfig.overscroll = Number(value) || 0
+}
+
+function onEditorTabSize(value) {
+  editorConfig.tabSize = Number(value) || 2
+}
+
 const viewModeOptions = computed(() => [
   { value: 'list', label: t('ui.viewList') },
   { value: 'normal', label: t('ui.viewNormal') },
@@ -95,7 +128,7 @@ async function saveFields(which, data, message = t('settings.settingsUpdated')) 
 
 function onThemeChange(themeId) {
   emit('update:theme', themeId)
-  const darkMode = themeId === 'system' ? 'auto' : themeId
+  const darkMode = themeId === 'system' ? 'auto' : themeId === 'halloween' ? 'dark' : themeId
   saveFields(['darkMode'], { darkMode }, t('ui.themeUpdated'))
 }
 
@@ -123,6 +156,11 @@ function setFileLoadingNumber(key, value) {
   saveFields(['fileLoading'], { fileLoading: next })
 }
 
+function onTemplatesChange(event) {
+  const names = String(event.target.value || '').split(/[\s,]+/).map((name) => name.trim()).filter(Boolean)
+  saveFields(['newFileTemplate'], { newFileTemplate: names })
+}
+
 function setViewMode(value) {
   saveFields(['viewMode'], { viewMode: value }, '')
 }
@@ -134,7 +172,12 @@ function setLocale(value) {
 }
 
 function previewValue(key) {
-  return Boolean(user.value.preview?.[key])
+  if (key === 'motionVideoPreview') return Boolean(user.value.preview?.[key])
+  return user.value.preview?.[key] !== false
+}
+
+function onDisablePreviewExtChange(event) {
+  saveFields(['disablePreviewExt'], { disablePreviewExt: String(event.target.value || '').trim() })
 }
 
 function fileLoadingNumber(key, fallback = 0) {
@@ -242,38 +285,46 @@ onMounted(load)
             @update:model-value="toggleField('showCreationDateColumn', $event)"
           />
           <SwitchRow
-            :model-value="Boolean(user.preferEditorForMarkdown)"
-            :title="t('profileSettings.preferEditor', { filetype: 'Markdown' })"
-            @update:model-value="toggleField('preferEditorForMarkdown', $event)"
+            :model-value="Boolean(user.dateFormat)"
+            :title="t('profileSettings.setDateFormat')"
+            @update:model-value="toggleField('dateFormat', $event)"
           />
           <SwitchRow
-            :model-value="Boolean(user.preferEditorForHtml)"
-            :title="t('profileSettings.preferEditor', { filetype: 'HTML' })"
-            @update:model-value="toggleField('preferEditorForHtml', $event)"
-          />
-        </BoxedList>
-      </section>
-
-      <section class="prefs-group" aria-labelledby="profile-sidebar-title">
-        <div class="prefs-group-header">
-          <h2 id="profile-sidebar-title" class="heading prefs-group-title">{{ t('ui.sidebar') }}</h2>
-        </div>
-        <BoxedList>
-          <SwitchRow
-            :model-value="Boolean(user.stickySidebar)"
-            :title="t('profileSettings.stickySidebar')"
-            @update:model-value="toggleField('stickySidebar', $event)"
+            :model-value="Boolean(user.hideFileExt)"
+            :title="t('profileSettings.hideFileExt')"
+            @update:model-value="toggleField('hideFileExt', $event)"
           />
           <SwitchRow
-            :model-value="Boolean(user.showToolsInSidebar)"
-            :title="t('profileSettings.showToolsInSidebar')"
-            @update:model-value="toggleField('showToolsInSidebar', $event)"
+            :model-value="Boolean(user.hideFilesInTree)"
+            :title="t('profileSettings.hideFilesInTree')"
+            @update:model-value="toggleField('hideFilesInTree', $event)"
           />
           <SwitchRow
-            :model-value="Boolean(user.disableUpdateNotifications)"
-            :title="t('profileSettings.disableUpdateNotifications')"
-            @update:model-value="toggleField('disableUpdateNotifications', $event)"
+            :model-value="Boolean(user.disableSearchOptions)"
+            :title="t('profileSettings.disableSearchOptions')"
+            @update:model-value="toggleField('disableSearchOptions', $event)"
           />
+          <SwitchRow
+            :model-value="Boolean(user.showSelectMultiple)"
+            :title="t('profileSettings.showSelectMultiple')"
+            @update:model-value="toggleField('showSelectMultiple', $event)"
+          />
+          <SwitchRow
+            :model-value="Boolean(user.promptRightCloseButton)"
+            :title="t('profileSettings.promptRightCloseButton')"
+            @update:model-value="toggleField('promptRightCloseButton', $event)"
+          />
+          <label class="field-row">
+            <span class="field-label">{{ t('prompts.newFileTemplate') }}</span>
+            <input
+              class="entry"
+              type="text"
+              :value="(user.newFileTemplate || []).join(', ')"
+              :placeholder="t('prompts.newFileTemplatePlaceholder')"
+              :aria-label="t('prompts.newFileTemplate')"
+              autocomplete="off"
+              @change="onTemplatesChange" spellcheck="false" />
+          </label>
         </BoxedList>
       </section>
 
@@ -286,6 +337,24 @@ onMounted(load)
             :model-value="previewValue('image')"
             :title="t('ui.imageThumbnails')"
             @update:model-value="togglePreview('image', $event)"
+          />
+          <SwitchRow
+            :model-value="previewValue('autoplayMedia')"
+            :title="t('profileSettings.autoplayMedia')"
+            :subtitle="t('profileSettings.autoplayMediaDescription')"
+            @update:model-value="togglePreview('autoplayMedia', $event)"
+          />
+          <SwitchRow
+            :model-value="previewValue('popup')"
+            :title="t('profileSettings.popupPreview')"
+            :subtitle="t('profileSettings.popupPreviewDescription')"
+            @update:model-value="togglePreview('popup', $event)"
+          />
+          <SwitchRow
+            :model-value="previewValue('motionVideoPreview')"
+            :title="t('profileSettings.previewMotion')"
+            :subtitle="t('profileSettings.previewMotionVideosDescription')"
+            @update:model-value="togglePreview('motionVideoPreview', $event)"
           />
           <SwitchRow
             :model-value="previewValue('video')"
@@ -303,6 +372,12 @@ onMounted(load)
             @update:model-value="togglePreview('office', $event)"
           />
           <SwitchRow
+            :model-value="Boolean(user.debugOffice)"
+            :title="t('profileSettings.debugOfficeEditor')"
+            :subtitle="t('profileSettings.debugOfficeEditorDescription')"
+            @update:model-value="toggleField('debugOffice', $event)"
+          />
+          <SwitchRow
             :model-value="previewValue('folder')"
             :title="t('ui.folderPreviews')"
             @update:model-value="togglePreview('folder', $event)"
@@ -312,28 +387,110 @@ onMounted(load)
             :title="t('ui.modelPreviews')"
             @update:model-value="togglePreview('models', $event)"
           />
-          <SwitchRow
-            :model-value="previewValue('motionVideoPreview')"
-            :title="t('profileSettings.previewMotion')"
-            @update:model-value="togglePreview('motionVideoPreview', $event)"
+          <label class="field-row">
+            <span class="field-label">{{ t('profileSettings.disableThumbnailPreviews') }}</span>
+            <input
+              class="entry"
+              type="text"
+              :value="user.disablePreviewExt || ''"
+              :aria-label="t('profileSettings.disableThumbnailPreviews')"
+              placeholder=".txt .html"
+              autocomplete="off"
+              @change="onDisablePreviewExtChange" spellcheck="false" />
+          </label>
+        </BoxedList>
+      </section>
+
+      <section class="prefs-group" aria-labelledby="profile-editor-title">
+        <div class="prefs-group-header">
+          <h2 id="profile-editor-title" class="heading prefs-group-title">{{ t('editor.settings.title') }}</h2>
+          <button type="button" class="btn flat" @click="resetEditorConfig">{{ t('general.reset', { suffix: '' }) }}</button>
+        </div>
+        <BoxedList>
+          <ComboRow
+            :model-value="editorConfig.keybinding"
+            :options="keybindingOptions"
+            :title="t('editor.settings.keybinding.label')"
+            :subtitle="t('editor.settings.keybinding.description')"
+            @update:model-value="onEditorSelect('keybinding', $event)"
+          />
+          <ComboRow
+            :model-value="String(editorConfig.tabSize)"
+            :options="tabSizeOptions"
+            :title="t('editor.settings.tabSize.label')"
+            :subtitle="t('editor.settings.tabSize.description')"
+            @update:model-value="onEditorTabSize"
+          />
+          <ComboRow
+            :model-value="String(editorConfig.overscroll)"
+            :options="overscrollOptions"
+            :title="t('editor.settings.overscroll.label')"
+            :subtitle="t('editor.settings.overscroll.description')"
+            @update:model-value="onEditorOverscroll"
           />
           <SwitchRow
-            :model-value="previewValue('popUp')"
-            :title="t('profileSettings.popupPreview')"
-            @update:model-value="togglePreview('popUp', $event)"
+            :model-value="Boolean(editorConfig.wrapEditorContent)"
+            :title="t('editor.settings.wrapContent')"
+            :subtitle="t('editor.settings.wrapContentDescription')"
+            @update:model-value="editorConfig.wrapEditorContent = $event"
+          />
+          <ComboRow
+            :model-value="editorConfig.wrapIndent"
+            :options="wrapIndentOptions"
+            :title="t('editor.settings.wrapIndent.label')"
+            @update:model-value="onEditorSelect('wrapIndent', $event)"
           />
           <SwitchRow
-            :model-value="previewValue('autoplayMedia')"
-            :title="t('profileSettings.autoplayMedia')"
-            @update:model-value="togglePreview('autoplayMedia', $event)"
+            :model-value="Boolean(editorConfig.showGutter)"
+            :title="t('editor.settings.showGutter')"
+            :subtitle="t('editor.settings.showGutterDescription')"
+            @update:model-value="editorConfig.showGutter = $event"
           />
           <SwitchRow
-            :model-value="previewValue('disableHideSidebar')"
-            :title="t('profileSettings.disableHideSidebar')"
-            @update:model-value="togglePreview('disableHideSidebar', $event)"
+            :model-value="Boolean(editorConfig.showLineNumbers)"
+            :title="t('editor.settings.showLineNumbers')"
+            :subtitle="t('editor.settings.showLineNumbersDescription')"
+            @update:model-value="editorConfig.showLineNumbers = $event"
+          />
+          <SwitchRow
+            :model-value="Boolean(editorConfig.relativeLineNumbers)"
+            :title="t('editor.settings.relativeLineNumbers')"
+            :subtitle="t('editor.settings.relativeLineNumbersDescription')"
+            @update:model-value="editorConfig.relativeLineNumbers = $event"
+          />
+          <SwitchRow
+            :model-value="Boolean(editorConfig.showIndentGuides)"
+            :title="t('editor.settings.showIndentGuides')"
+            :subtitle="t('editor.settings.showIndentGuidesDescription')"
+            @update:model-value="editorConfig.showIndentGuides = $event"
+          />
+          <SwitchRow
+            :model-value="Boolean(editorConfig.fixedGutterWidth)"
+            :title="t('editor.settings.fixedGutterWidth')"
+            :subtitle="t('editor.settings.fixedGutterWidthDescription')"
+            @update:model-value="editorConfig.fixedGutterWidth = $event"
+          />
+          <SwitchRow
+            :model-value="Boolean(editorConfig.customScrollbar)"
+            :title="t('editor.settings.customScrollbar')"
+            :subtitle="t('editor.settings.customScrollbarDescription')"
+            @update:model-value="editorConfig.customScrollbar = $event"
+          />
+          <SwitchRow
+            :model-value="Boolean(editorConfig.enableAutocompletion)"
+            :title="t('editor.settings.autocompletion')"
+            :subtitle="t('editor.settings.autocompletionDescription')"
+            @update:model-value="editorConfig.enableAutocompletion = $event"
+          />
+          <SwitchRow
+            :model-value="Boolean(editorConfig.liveAutocompletion)"
+            :title="t('editor.settings.liveAutocompletion')"
+            :subtitle="t('editor.settings.liveAutocompletionDescription')"
+            @update:model-value="editorConfig.liveAutocompletion = $event"
           />
         </BoxedList>
       </section>
+
     </div>
   </div>
 </template>

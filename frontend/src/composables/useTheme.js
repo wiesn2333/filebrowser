@@ -5,6 +5,7 @@ export const THEMES = [
   { id: 'system', label: 'ui.themeSystem' },
   { id: 'light', label: 'ui.themeLight' },
   { id: 'dark', label: 'ui.themeDark' },
+  { id: 'halloween', label: 'ui.halloweenTheme' },
 ]
 
 // Mirrors the nine Libadwaita named accent colors.
@@ -55,10 +56,13 @@ export function useTheme() {
 
   watchEffect(() => {
     const root = document.documentElement
-    if (theme.value === 'system') {
-      root.removeAttribute('data-theme')
+    if (theme.value === 'halloween') {
+      root.dataset.theme = 'dark'
+      root.classList.add('halloween-theme')
     } else {
-      root.dataset.theme = theme.value
+      root.classList.remove('halloween-theme')
+      if (theme.value === 'system') root.removeAttribute('data-theme')
+      else root.dataset.theme = theme.value
     }
     root.dataset.accent = accent.value
     write(THEME_KEY, theme.value)

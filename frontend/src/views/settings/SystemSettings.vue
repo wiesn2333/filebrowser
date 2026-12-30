@@ -154,23 +154,6 @@ onMounted(() => {
     :aria-label="t('ui.settingsAriaLabel', { name: t('ui.system') })"
   >
     <div class="prefs-clamp">
-      <section class="prefs-group" aria-labelledby="system-notifications-title">
-        <div class="prefs-group-header">
-          <h2 id="system-notifications-title" class="heading prefs-group-title">{{ t('ui.notifications') }}</h2>
-        </div>
-        <BoxedList>
-          <SwitchRow
-            :model-value="Boolean(user.disableUpdateNotifications)"
-            :title="t('profileSettings.disableUpdateNotifications')"
-            :subtitle="t('ui.disableUpdateNotificationsForAccount')"
-            @update:model-value="toggleNotifications"
-          />
-          <div v-if="loadingUser" class="row">
-            <span class="row-text"><span class="row-subtitle">{{ t('ui.loadingPreferences') }}</span></span>
-          </div>
-        </BoxedList>
-      </section>
-
       <section class="prefs-group" aria-labelledby="system-analytics-title">
         <div class="prefs-group-header">
           <h2 id="system-analytics-title" class="heading prefs-group-title">{{ t('ui.analytics') }}</h2>

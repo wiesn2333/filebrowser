@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import AdwDialog from '../../components/AdwDialog.vue'
 import HeaderBar from '../../components/HeaderBar.vue'
 import BoxedList from '../../components/BoxedList.vue'
+import AdwDropdown from '../../components/AdwDropdown.vue'
 import SwitchRow from '../../components/SwitchRow.vue'
 import LoadingSpinner from '../../components/LoadingSpinner.vue'
 import { getShareDefaults, patchShareDefaults } from '../../api/admin.js'
@@ -35,6 +36,10 @@ const textFields = [
   { key: 'themeColor', titleKey: 'prompts.shareThemeColor', descKey: 'share.shareThemeColorDescription' },
 ]
 
+function selectOptions(field) {
+  return (field.options || []).map((option) => ({ value: option.value, label: t(option.labelKey) }))
+}
+
 const selectFields = [
   {
     key: 'shareType',
@@ -50,10 +55,8 @@ const selectFields = [
     titleKey: 'share.defaultViewMode',
     descKey: 'share.defaultViewModeDescription',
     options: [
-      { value: 'normal', labelKey: 'ui.viewNormal' },
       { value: 'list', labelKey: 'ui.viewList' },
-      { value: 'grid', labelKey: 'ui.viewGrid' },
-      { value: 'compact', labelKey: 'ui.viewCompact' },
+      { value: 'normal', labelKey: 'ui.viewNormal' },
     ],
   },
   {
@@ -278,15 +281,16 @@ function enforceTitle(field) {
               />
             </template>
             <template v-for="field in selectFields" :key="field.key">
-              <label class="field-row">
+              <div class="field-row">
                 <span class="field-label">{{ t(field.titleKey) }}</span>
-                <select v-model="values[field.key]" class="entry">
-                  <option v-for="option in field.options" :key="option.value" :value="option.value">
-                    {{ t(option.labelKey) }}
-                  </option>
-                </select>
+                <AdwDropdown
+                  :model-value="values[field.key]"
+                  :options="selectOptions(field)"
+                  :aria-label="t(field.titleKey)"
+                  @update:model-value="values[field.key] = $event"
+                />
                 <span v-if="field.descKey" class="row-subtitle">{{ t(field.descKey) }}</span>
-              </label>
+              </div>
               <SwitchRow
                 v-model="enforced[field.key]"
                 :title="enforceTitle(field)"

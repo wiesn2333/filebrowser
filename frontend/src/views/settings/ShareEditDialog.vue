@@ -1,9 +1,11 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CheckButton from '../../components/CheckButton.vue'
 import AdwDialog from '../../components/AdwDialog.vue'
 import HeaderBar from '../../components/HeaderBar.vue'
 import BoxedList from '../../components/BoxedList.vue'
+import AdwDropdown from '../../components/AdwDropdown.vue'
 import SwitchRow from '../../components/SwitchRow.vue'
 import { createShare, updateShare, updateSharePath } from '../../api/admin.js'
 import { appState } from '../../store/app.js'
@@ -48,6 +50,20 @@ function onScroll(event) {
   scrolled.value = (event.target?.scrollTop || 0) > 1
 }
 
+const sourceOptions = computed(() => {
+  const list = props.sources.map((source) => ({ value: source.name, label: source.label || source.name }))
+  if (!list.length) list.push({ value: '', label: t('ui.noSourcesAvailable') })
+  return list
+})
+const shareTypeOptions = computed(() => [
+  { value: 'normal', label: t('share.normalShare') },
+  { value: 'upload', label: t('share.uploadShare') },
+])
+const expirationUnitOptions = computed(() => [
+  { value: 'minutes', label: t('time.minutes') },
+  { value: 'hours', label: t('time.hours') },
+  { value: 'days', label: t('time.days') },
+])
 const isEdit = computed(() => Boolean(props.share?.hash))
 const canCustomShareUrl = computed(() =>
   Boolean(appState.user?.permissions?.admin || appState.user?.allowCustomShareURL),
@@ -211,15 +227,15 @@ async function save() {
       <section class="settings-dialog-section">
         <h3 class="settings-section-title">{{ t('ui.resource') }}</h3>
         <BoxedList>
-          <label class="field-row">
+          <div class="field-row">
             <span class="field-label">{{ t('general.source') }}</span>
-            <select v-model="form.source" class="entry" :disabled="isEdit">
-              <option v-if="!sources.length" value="">{{ t('ui.noSourcesAvailable') }}</option>
-              <option v-for="source in sources" :key="source.name" :value="source.name">
-                {{ source.label || source.name }}
-              </option>
-            </select>
-          </label>
+            <AdwDropdown
+              v-model="form.source"
+              :options="sourceOptions"
+              :disabled="isEdit"
+              :aria-label="t('general.source')"
+            />
+          </div>
           <label class="field-row">
             <span class="field-label">{{ t('general.path') }}</span>
             <input v-model="form.path" class="entry" type="text" placeholder="/" spellcheck="false" />
@@ -234,13 +250,14 @@ async function save() {
               :placeholder="t('ui.customShareHashPlaceholder')" spellcheck="false" />
             <span class="row-subtitle">{{ t('ui.customShareHashDescription') }}</span>
           </label>
-          <label class="field-row">
+          <div class="field-row">
             <span class="field-label">{{ t('share.shareType') }}</span>
-            <select v-model="form.shareType" class="entry">
-              <option value="normal">{{ t('share.normalShare') }}</option>
-              <option value="upload">{{ t('share.uploadShare') }}</option>
-            </select>
-          </label>
+            <AdwDropdown
+              v-model="form.shareType"
+              :options="shareTypeOptions"
+              :aria-label="t('share.shareType')"
+            />
+          </div>
           <label class="field-row">
             <span class="field-label">{{ t('ui.title') }}</span>
             <input v-model="form.title" class="entry" type="text" :placeholder="t('general.shareTitle')" spellcheck="false" />
@@ -266,11 +283,11 @@ async function save() {
                 type="number"
                 min="0"
                 :placeholder="t('ui.never')" spellcheck="false" />
-              <select v-model="form.unit" class="entry" :aria-label="t('ui.expirationUnit')">
-                <option value="minutes">{{ t('time.minutes') }}</option>
-                <option value="hours">{{ t('time.hours') }}</option>
-                <option value="days">{{ t('time.days') }}</option>
-              </select>
+              <AdwDropdown
+                v-model="form.unit"
+                :options="expirationUnitOptions"
+                :aria-label="t('ui.expirationUnit')"
+              />
             </div>
           </div>
           <label class="field-row">
@@ -283,13 +300,12 @@ async function save() {
               :placeholder="passwordPlaceholder"
               :disabled="form.clearPassword" spellcheck="false" />
           </label>
-          <label v-if="isEdit && hasExistingPassword" class="settings-check-row">
-            <input v-model="form.clearPassword" type="checkbox" spellcheck="false" />
+          <CheckButton v-if="isEdit && hasExistingPassword" v-model="form.clearPassword" class="settings-check-row" row>
             <span class="row-text">
               <span class="row-title">{{ t('ui.removePassword') }}</span>
               <span class="row-subtitle">{{ t('ui.removePasswordDescription') }}</span>
             </span>
-          </label>
+          </CheckButton>
         </BoxedList>
       </section>
 

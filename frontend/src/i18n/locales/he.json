@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "לולאה",
     "captionSize": "גודל כתוביות",
+
+    "speed": "מהירות",
     "playbackMode": "ניגון",
     "clearQueue": "רוקן תור",
     "LoopSingle": "לולאה בודדת",
@@ -1658,6 +1660,9 @@
     "source": "מקור",
     "chooseSourceFirst": "בחר מקור קודם.",
     "filters": "מסננים",
+    "halloweenTheme": "ערכת נושא ליל כל הקדושים",
+    "systemShare": "שיתוף דרך המערכת",
+    "tableOfContents": "תוכן העניינים",
     "anyType": "כל סוג",
     "copiedItem": "הועתק “{name}”",
     "administration": "ניהול",

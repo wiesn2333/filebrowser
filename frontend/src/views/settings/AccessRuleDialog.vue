@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import AdwDialog from '../../components/AdwDialog.vue'
 import HeaderBar from '../../components/HeaderBar.vue'
 import BoxedList from '../../components/BoxedList.vue'
+import AdwDropdown from '../../components/AdwDropdown.vue'
 import SwitchRow from '../../components/SwitchRow.vue'
 import LoadingSpinner from '../../components/LoadingSpinner.vue'
 import { addAccessRule, deleteAccessRule, getAccessRule } from '../../api/admin.js'
@@ -25,6 +26,15 @@ const rule = ref(emptyRule())
 const loading = ref(false)
 const saving = ref(false)
 const cascade = ref(false)
+const categoryOptions = computed(() => [
+  { value: 'user', label: t('general.user') },
+  { value: 'group', label: t('general.group') },
+  { value: 'all', label: t('general.allUsers') },
+])
+const actionOptions = computed(() => [
+  { value: 'deny', label: t('access.deny') },
+  { value: 'allow', label: t('access.allow') },
+])
 const addCategory = ref('user')
 const addAction = ref('deny')
 const addValue = ref('')
@@ -266,21 +276,22 @@ async function removeEntry(entry) {
       <section class="settings-dialog-section">
         <h3 class="settings-section-title">{{ isEdit ? t('ui.addAnotherRule') : t('ui.rule') }}</h3>
         <BoxedList>
-          <label class="field-row">
+          <div class="field-row">
             <span class="field-label">{{ t('ui.target') }}</span>
-            <select v-model="addCategory" class="entry">
-              <option value="user">{{ t('general.user') }}</option>
-              <option value="group">{{ t('general.group') }}</option>
-              <option value="all">{{ t('general.allUsers') }}</option>
-            </select>
-          </label>
-          <label v-if="addCategory !== 'all'" class="field-row">
+            <AdwDropdown
+              v-model="addCategory"
+              :options="categoryOptions"
+              :aria-label="t('ui.target')"
+            />
+          </div>
+          <div v-if="addCategory !== 'all'" class="field-row">
             <span class="field-label">{{ t('ui.action') }}</span>
-            <select v-model="addAction" class="entry">
-              <option value="deny">{{ t('access.deny') }}</option>
-              <option value="allow">{{ t('access.allow') }}</option>
-            </select>
-          </label>
+            <AdwDropdown
+              v-model="addAction"
+              :options="actionOptions"
+              :aria-label="t('ui.action')"
+            />
+          </div>
           <label v-if="addCategory !== 'all'" class="field-row">
             <span class="field-label">{{ addCategory === 'user' ? t('general.username') : t('access.groupName') }}</span>
             <input

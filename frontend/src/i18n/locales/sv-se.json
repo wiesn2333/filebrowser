@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Upprepning",
     "captionSize": "Storlek på undertexter",
+
+    "speed": "Hastighet",
     "playbackMode": "Uppspelning",
     "clearQueue": "Rensa kön",
     "LoopSingle": "Upprepa aktuellt spår",
@@ -1658,6 +1660,9 @@
     "source": "Källa",
     "chooseSourceFirst": "Välj en källa först.",
     "filters": "Filter",
+    "halloweenTheme": "Halloween-tema",
+    "systemShare": "Dela via systemet",
+    "tableOfContents": "Innehåll",
     "anyType": "Alla typer",
     "copiedItem": "Kopierade ”{name}”",
     "administration": "Administration",

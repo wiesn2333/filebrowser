@@ -17,7 +17,7 @@ const { t } = useI18n()
 
 const iconFailed = ref(false)
 const cacheVersion = encodeURIComponent(globalVars.version || '1')
-const baseIconUrl = globalVars.loginIcon || `${globalVars.baseURL}app-icon.svg`
+const baseIconUrl = globalVars.loginIcon || `${globalVars.baseURL}public/static/app-icon.svg`
 const appIconUrl = computed(() => {
   if (iconFailed.value) return `${globalVars.baseURL}public/static/favicon.svg?v=${cacheVersion}`
   const sep = baseIconUrl.includes('?') ? '&' : '?'

@@ -1023,6 +1023,8 @@
   "player": {
     "loop": "Slučka",
     "captionSize": "Veľkosť titulkov",
+
+    "speed": "Rýchlosť",
     "playbackMode": "Prehrávanie",
     "clearQueue": "Vyčistiť front",
     "LoopSingle": "Opakovať jednotlivo",
@@ -1658,6 +1660,9 @@
     "source": "Zdroj",
     "chooseSourceFirst": "Najprv vyberte zdroj.",
     "filters": "Filtre",
+    "halloweenTheme": "Halloweenská téma",
+    "systemShare": "Zdieľať cez systém",
+    "tableOfContents": "Obsah",
     "anyType": "Akýkoľvek typ",
     "copiedItem": "Skopírované „{name}“",
     "administration": "Administrácia",

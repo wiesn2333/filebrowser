@@ -14,7 +14,7 @@ export function formatBytes(bytes) {
   return `${size.toFixed(digits)} ${units[index]}`
 }
 
-export function formatModified(value) {
+export function formatModified(value, exact = false) {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return String(value)
@@ -27,6 +27,10 @@ export function formatModified(value) {
   if (diff >= 0 && diff < hour) return t('ui.minutesAgo', { count: Math.floor(diff / minute) })
   if (diff >= 0 && diff < day) return t('ui.hoursAgo', { count: Math.floor(diff / hour) })
   if (diff >= 0 && diff < 7 * day) return t('ui.daysAgo', { count: Math.floor(diff / day) })
+  if (exact) {
+    const pad = (n) => String(n).padStart(2, '0')
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  }
   return date.toLocaleDateString(toStandardLocale(currentLocale()), { year: 'numeric', month: 'short', day: 'numeric' })
 }
 

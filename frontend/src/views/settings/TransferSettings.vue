@@ -85,26 +85,15 @@ onMounted(load)
             :subtitle="t('fileLoading.uploadChunkSizeMbHelp')"
             @update:model-value="setFileLoadingNumber('uploadChunkSizeMb', $event)"
           />
-          <SpinRow
-            :model-value="fileLoadingNumber('downloadChunkSizeMb', 5)"
-            :min="1"
-            :max="1024"
-            :title="t('fileLoading.downloadChunkSizeMb')"
-            :subtitle="t('fileLoading.downloadChunkSizeMbHelp')"
-            @update:model-value="setFileLoadingNumber('downloadChunkSizeMb', $event)"
-          />
-          <SpinRow
-            :model-value="fileLoadingNumber('uploadStallTimeoutSeconds', 10)"
-            :min="0"
-            :max="600"
-            :title="t('fileLoading.uploadStallTimeoutSeconds')"
-            :subtitle="t('fileLoading.uploadStallTimeoutSecondsHelp')"
-            @update:model-value="setFileLoadingNumber('uploadStallTimeoutSeconds', $event)"
-          />
           <SwitchRow
             :model-value="Boolean(user.fileLoading?.preserveModTime)"
             :title="t('fileLoading.preserveModTime')"
             @update:model-value="toggleFileLoading('preserveModTime', $event)"
+          />
+          <SwitchRow
+            :model-value="Boolean(user.fileLoading?.clearAll)"
+            :title="t('fileLoading.clearAll')"
+            @update:model-value="toggleFileLoading('clearAll', $event)"
           />
         </BoxedList>
       </section>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CheckButton from '../../components/CheckButton.vue'
 import AdwDialog from '../../components/AdwDialog.vue'
 import HeaderBar from '../../components/HeaderBar.vue'
 import BoxedList from '../../components/BoxedList.vue'
@@ -137,13 +138,19 @@ async function save() {
           </div>
         </BoxedList>
         <BoxedList v-else>
-          <label v-for="user in users" :key="user.username" class="settings-check-row">
-            <input v-model="selectedMembers" type="checkbox" :value="user.username" spellcheck="false" />
+          <CheckButton
+            v-for="user in users"
+            :key="user.username"
+            v-model="selectedMembers"
+            :value="user.username"
+            class="settings-check-row"
+            row
+          >
             <span class="row-text">
               <span class="row-title">{{ user.username }}</span>
               <span class="row-subtitle">{{ user.permissions?.admin ? t('settings.permissions.admin') : t('general.user') }}</span>
             </span>
-          </label>
+          </CheckButton>
         </BoxedList>
       </section>
     </div>
